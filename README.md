@@ -79,6 +79,10 @@ access. The handshake reads the device version without replacing your mix.
 - With v2, read or send once to choose a starting mix, then optionally enable
   Live Sync. It continues when the dialog closes. Reopen SOL-1 to disconnect.
   A conflict stops sync. Save your edits, reconnect and choose the direction.
+  In browsers with Web Locks, tabs in the same profile at the same origin
+  queue their MIDI requests so only one waits for a reply at a time. This
+  does not coordinate different origins, other applications or profiles.
+  Use a single editor when Web Locks are unavailable.
   Turn Link off with GLO when finished. Older v1 devices allow manual base
   scene transfer only. Solo becomes a single active layer at 100%. Use JSON
   to retain preset names, disabled controls and local export settings.

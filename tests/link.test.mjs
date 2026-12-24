@@ -86,3 +86,16 @@ test('exchange ignores old replies, times out and releases a cancelled request',
   signal.abort()
   await assert.rejects(pending, /Disconnect/)
 })
+
+test('a cancelled tab waiting for the cable never sends its request', async t => {
+  if (!globalThis.navigator?.locks) return t.skip('Web Locks unavailable')
+  const ctrl = new AbortController()
+  let sent = 0
+  const pair = { input: new EventTarget(), output: { send() { sent++ } } }
+  await navigator.locks.request('sol-1:sysex', async () => {
+    const pending = exchange(pair, getFrame(1), init, ctrl.signal)
+    ctrl.abort()
+    await assert.rejects(pending, /Disconnected/)
+  })
+  assert.equal(sent, 0)
+})

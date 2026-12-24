@@ -109,6 +109,21 @@ export function selectPair(inputs: Iterable<MIDIInput>, outputs: Iterable<MIDIOu
   return { input: ins[0], output: outs[0] }
 }
 
+// Two tabs can reuse a 7-bit ID and both hear the same SysEx reply.
+// Lock only one request through its reply, timeout or disconnect. Keep
+// single-client support when Web Locks are unavailable.
+async function onCable<T>(signal: AbortSignal, send: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks
+  if (!locks) return send()
+  try {
+    return await locks.request('sol-1:sysex', { signal }, send)
+  } catch (error) {
+    // A queued request can be cancelled before its MIDI listener exists.
+    if (signal.aborted) throw Error('Disconnected.')
+    throw error
+  }
+}
+
 export function transact(
   pair: Pair,
   request: number[],
@@ -116,6 +131,10 @@ export function transact(
   signal: AbortSignal,
   ms = 1500,
 ) {
+  return onCable(signal, () => sendScene(pair, request, local, signal, ms))
+}
+
+function sendScene(pair: Pair, request: number[], local: Studio, signal: AbortSignal, ms: number) {
   return new Promise<{ settings: Studio; revision?: number }>((resolve, reject) => {
     const timer = setTimeout(() => fail(Error('No reply. Check Studio Link on the FM-1.')), ms)
     function cleanup() {
@@ -171,6 +190,16 @@ export async function exchange(...args: Parameters<typeof transact>) {
 }
 
 export function queryDevice<T>(
+  pair: Pair,
+  signal: AbortSignal,
+  bytes: number[],
+  parse: (data: Uint8Array) => T | null,
+  timeout: string,
+) {
+  return onCable(signal, () => sendQuery(pair, signal, bytes, parse, timeout))
+}
+
+function sendQuery<T>(
   pair: Pair,
   signal: AbortSignal,
   bytes: number[],
