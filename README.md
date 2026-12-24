@@ -34,7 +34,7 @@ To stop the application, run `docker compose down`. To start it again without re
 | Modulation | Off or ±0.1–10 Hz, four rates, seeds 1–9999 |
 | MP3 | 128, 192 or 320 kbps |
 | WAV | 16-bit PCM |
-| Export sample rate | 48 kHz, mono |
+| Export sample rate | 48 kHz, mono (v1) or stereo (v2) |
 
 ## Documentation
 
@@ -59,21 +59,35 @@ Open the local URL printed by Vite. Its development server also handles API call
 
 The project source is released under the [MIT License](LICENSE). Vite generates notices for bundled frontend dependencies in `dist/client/third-party-licenses.md` during the production build.
 
-## Optional SOL-1 Studio Link (development)
+## Stereo and SOL-1 Studio Link (development)
 
-The full app works without MIDI. For manual transfer with the SOL-1 prototype,
-use HTTPS or localhost and a browser with Web MIDI SysEx. Connect one FM-1
-running SOL-1, press GLO on the device to enable Link, then choose SOL-1 →
-Connect. Only Connect requests MIDI permission. The initial handshake reads
-the device state without changing the open mix. Closing the dialog disconnects.
+The full app works without hardware or MIDI. Space adds per-tone pan, motion,
+noise, delay and reverb. Stereo presets use JSON v2. Live preview and the
+export server use the same local WebAssembly renderer from solfeggio-core.
+Changing a stereo mix restarts the preview. Seeking remains available for
+the original v1 player. Session duration and fade are FM-1 transport settings.
+They do not change the length of an exported loop. To refresh the module,
+build it with `make -C ../solfeggio-core parity` then run
+`node scripts/update-core.mjs` and `npm test`.
 
-- Read from FM-1 replaces your current mix. Save unsaved work first.
-- Send to FM-1 replaces the device's current RAM scene. To keep it, stop and
-  press SAVE on the FM-1. Turn Link off with GLO when finished.
-- Transfers carry active layers, levels, effective pitch controls and duration.
-  Solo becomes one active layer at 100%. Disabled depth dials, preset names
-  and export options are not part of this protocol. Use JSON for full backups.
+On HTTPS or localhost in a Web MIDI browser, connect one SOL-1 FM-1 by USB.
+Press GLO on the FM-1 to enable Link. Choose SOL-1 → Connect to request SysEx
+access. The handshake reads the device version without replacing your mix.
 
-This prototype uses protocol 1 and manual transfer only. The standalone landing
-page has no hardware panel. Run `npm test` and then `node scripts/link-smoke.mjs`
-with Playwright Chromium installed to test without a device.
+- Read from FM-1 replaces your current mix. Save your changes first. Send
+  replaces the device's RAM scene. Save on the stopped FM-1 to keep it.
+- With v2, read or send once to choose a starting mix, then optionally enable
+  Live Sync. It continues when the dialog closes. Reopen SOL-1 to disconnect.
+  A conflict stops sync. Save your edits, reconnect and choose the direction.
+  Turn Link off with GLO when finished. Older v1 devices allow manual base
+  scene transfer only. Solo becomes a single active layer at 100%. Use JSON
+  to retain preset names, disabled controls and local export settings.
+- With Live Sync off, Backup bank downloads all 32 user slots to a .solbank
+  file. Restore bank stages the complete bank with playback stopped. Within
+  20 seconds use SEL then SAVE on the FM-1 to replace all slots, or HOME to
+  cancel. The current RAM mix stays active. Load a restored slot with PRESET
+  and SEL. Bank files exclude device preferences and Studio presets.
+
+The landing page has no hardware panel. Run `npm test` then
+`node scripts/link-smoke.mjs` with Playwright Chromium installed to exercise
+both protocol versions, Live Sync, backup and restore with simulated ports.

@@ -1,8 +1,13 @@
+import { readFile } from 'node:fs/promises'
+import { bankFile, bankCrc } from '../dist/bank.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { setFrame } from '../dist/link.js'
 import { initialStudio } from '../dist/presets.js'
 
+const emptyBank = new Uint8Array(2696)
+emptyBank.set([83, 76, 66, 2])
+const crc = bankCrc(emptyBank)
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
 try {
   for (const mode of ['unavailable', 'denied', 'connected', 'live']) {
@@ -13,7 +18,7 @@ try {
       await route.fulfill({ path: 'dist/client' + (path === '/' ? '/index.html' : path) })
     })
     await page.addInitScript(
-      ({ mode, frame }) => {
+      ({ mode, frame, chunks }) => {
         const input = Object.assign(new EventTarget(), {
           name: 'SOL-1',
           state: 'connected',
@@ -25,6 +30,24 @@ try {
           close: async () => {},
           send(request) {
             if (request[6] !== frame[6]) return
+            if (request[7] === 8 || request[7] === 9) {
+              const writing = request[7] === 9
+              const d = [
+                ...request.slice(0, 7),
+                writing ? 11 : 10,
+                request[8],
+                request[9],
+                0,
+                ...chunks,
+              ]
+              if (writing) window.staged++
+              else d.push(...Array(84).fill(0))
+              d.push(-d.slice(1).reduce((a, b) => a + b, 0) & 127, 247)
+              input.dispatchEvent(
+                Object.assign(new Event('midimessage'), { data: Uint8Array.from(d) }),
+              )
+              return
+            }
             if (request[7] === 2) {
               frame = request.slice()
               if (frame[6] === 2) frame[84]++
@@ -38,6 +61,7 @@ try {
             )
           },
         }
+        window.staged = 0
         window.calls = 0
         window.writes = 0
         window.edit = () => {
@@ -55,7 +79,11 @@ try {
                 },
         })
       },
-      { mode, frame: setFrame({ ...initialStudio, hz: 963 }, 1, mode === 'live' ? 1 : undefined) },
+      {
+        mode,
+        chunks: Array.from({ length: 5 }, (_, i) => (crc >>> (7 * i)) & 127),
+        frame: setFrame({ ...initialStudio, hz: 963 }, 1, mode === 'live' ? 1 : undefined),
+      },
     )
     await page.goto('https://studio.test/')
     const click = (name) => page.getByRole('button', { name, exact: true }).click()
@@ -84,8 +112,17 @@ try {
           assert.equal(await page.evaluate(() => window.writes), 2)
           await click('SOL-1')
           await toggle.click()
-        }
-        await click('Disconnect')
+          const downloading = page.waitForEvent('download')
+          await click('Backup bank')
+          const downloaded = await downloading
+          const path = await downloaded.path()
+          assert.deepEqual(await readFile(path), Buffer.from(bankFile(emptyBank)))
+          const choosing = page.waitForEvent('filechooser')
+          await click('Restore bank')
+          await (await choosing).setFiles(path)
+          await page.getByText(/Bank staged/).waitFor()
+          assert.equal(await page.evaluate(() => window.staged), 32)
+        } else await click('Disconnect')
       }
     }
     await click('Close')

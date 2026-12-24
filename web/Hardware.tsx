@@ -1,3 +1,4 @@
+import { bankFile, parseBank, transferBank } from '../bank'
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cable, Download, Upload, X } from 'lucide-react'
@@ -18,6 +19,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
   const [live, setLive] = useState(false)
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
   const sequence = useRef(0)
   const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -40,6 +42,43 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setBusy(false)
     setMessage('')
     setError(reason)
+  }
+
+  async function bankAction(file?: File) {
+    const current = session.current
+    if (!current?.pair || busy || live) return
+    const signal = current.controller.signal
+    setBusy(true)
+    setMessage('')
+    setError('')
+    try {
+      if (file && file.size !== 2700) throw Error('Choose a SOL-1 bank backup.')
+      const upload = file ? parseBank(new Uint8Array(await file.arrayBuffer())) : undefined
+      const result = await transferBank(
+        current.pair,
+        () => ++sequence.current & 127,
+        signal,
+        upload,
+      )
+      if (signal.aborted) return
+      if (file) {
+        disconnect()
+        setMessage(
+          'Bank staged. Within 20 seconds, press SEL then SAVE on the stopped FM-1 to replace all 32 slots. HOME cancels.',
+        )
+      } else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(new Blob([bankFile(result)]))
+        a.download = 'SOL-1-' + new Date().toISOString().slice(0, 10) + '.solbank'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+        setMessage('Saved a backup of all 32 user slots.')
+      }
+    } catch (e) {
+      if (!signal.aborted) setError(e instanceof Error ? e.message : 'Bank transfer failed.')
+    } finally {
+      if (!signal.aborted) setBusy(false)
+    }
   }
 
   async function transfer(action: 'connect' | 'send' | 'read') {
@@ -239,6 +278,34 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                         <span />
                       </button>
                     </div>
+                  )}
+                  {session.current?.revision !== undefined && (
+                    <>
+                      <div className="flex flex-wrap gap-2">
+                        <button disabled={busy || live} onClick={() => bankAction()}>
+                          Backup bank
+                        </button>
+                        <button disabled={busy || live} onClick={() => picker.current?.click()}>
+                          Restore bank
+                        </button>
+                        <input
+                          type="file"
+                          ref={picker}
+                          accept=".solbank"
+                          hidden
+                          aria-label="SOL-1 bank file"
+                          onChange={(event) => {
+                            const f = event.target.files?.[0]
+                            event.target.value = ''
+                            if (f) void bankAction(f)
+                          }}
+                        />
+                      </div>
+                      <p>
+                        Restore requires stopped playback and confirmation on the FM-1. It replaces
+                        all 32 saved scenes.
+                      </p>
+                    </>
                   )}
                   <p>
                     Read replaces the current Studio mix. Send replaces the unsaved device scene.

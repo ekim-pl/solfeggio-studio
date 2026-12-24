@@ -77,3 +77,33 @@ test('versioned requests reject stale edits and return the new revision', async 
   assert.equal(ack.revision, 3)
   await assert.rejects(transact(pair, setFrame(s, 13, 1), s, signal, 100), /changed/)
 })
+test('bank file validates format, exact length and CRC before any transfer', async () => {
+  const { bankFile, parseBank, bankCrc } = await import('../dist/bank.js')
+  const b = new Uint8Array(2696)
+  b.set([83, 76, 66, 2])
+  assert.equal(bankCrc(new TextEncoder().encode('123456789')), 0xcbf43926)
+  const backup = bankFile(b)
+  assert.deepEqual(parseBank(backup), b)
+  backup[200] ^= 1
+  assert.throws(() => parseBank(backup))
+  assert.throws(() => parseBank(backup.slice(1)))
+})
+test('bank upload stops on disconnect, without sending queued parts', async () => {
+  const { transferBank } = await import('../dist/bank.js')
+  const b = new Uint8Array(2696)
+  b.set([83, 76, 66, 2])
+  const input = new EventTarget(),
+    ctrl = new AbortController()
+  let sent = 0
+  const output = {
+    send() {
+      sent++
+      ctrl.abort()
+    },
+  }
+  await assert.rejects(
+    transferBank({ input, output }, () => 4, ctrl.signal, b),
+    /Disconnect/,
+  )
+  assert.equal(sent, 1)
+})

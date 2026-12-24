@@ -5,7 +5,7 @@ import { makePreset, type Studio, type Control } from './presets.js'
 const header = [0xf0, 0x7d, 83, 79, 76, 49, 1]
 const steps = [500, 1000, 2000, 5000]
 
-function frame(command: number, id: number, payload: number[], version = 1) {
+export function frame(command: number, id: number, payload: number[], version = 1) {
   const bytes = [...header, command, id, ...payload]
   bytes[6] = version
   if (!bytes.slice(1).every((n) => Number.isInteger(n) && n >= 0 && n < 128))
