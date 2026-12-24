@@ -23,6 +23,7 @@ import { exportName, mixPath, hasModulation, type Mix } from '../mix'
 import { audioMix, initialStudio, type Studio, type Control } from '../presets'
 import { Presets } from './Presets'
 import { Player } from './Player'
+import { Offline } from './Offline'
 import { colors, Rosette } from './Rosette'
 
 function Help() {
@@ -443,6 +444,7 @@ function App() {
       </header>
       <main className="wrap">
         <Player mix={mix} seconds={seconds} />
+        {browserEdition && <Offline />}
         <div className="panels grid">
           <section className="panel options">
             <div className="section-head">

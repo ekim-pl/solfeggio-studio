@@ -57,3 +57,7 @@ The [landing page](https://ekim-pl.github.io/solfeggio-studio/) links to the [br
 Run `npm ci` and `npm run build:pages` to build both pages in `dist/pages`. Use `npx vite preview --config landing/vite.config.ts` to preview them locally. Run `npx playwright install chromium` and `npm run test:pages` to test the build. Set `PAGES_URL` to the deployed landing page URL to test a live site.
 
 The [Pages workflow](../.github/workflows/pages.yml) builds, tests and publishes on pushes to main. For a fork, select GitHub Actions as the Pages source, update the repository links and adjust the base paths in `landing/vite.config.ts` and the `build:pages` script in `package.json`.
+
+### Offline support
+
+The Pages build runs `scripts/build-pwa.mjs` after Vite. Deploy the complete output including `app/sw.js`, the manifest and icons. Keep the trailing slash on the app URL. The service worker controls only the app directory. It caches the versioned app shell and stores the optional MP3 encoder separately. Do not configure immutable caching on `sw.js` or `index.html`. Use HTTPS or localhost. The Pages test disables the HTTP cache and simulates a disconnected browser for both export formats.

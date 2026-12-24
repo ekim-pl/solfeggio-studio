@@ -4,6 +4,15 @@
 
 [Launch Studio](https://ekim-pl.github.io/solfeggio-studio/app/) to work locally in your browser. The first MP3 export loads a WebAssembly encoder (about 35 MB before compression). Keep the tab open during export. Choose **Cancel** to stop. If device memory is limited, try a shorter duration or use WAV to skip the encoder.
 
+## Install and use offline
+
+1. Open [the studio](https://ekim-pl.github.io/solfeggio-studio/app/) with internet access. Select **Install app** and follow your browser’s prompt. On iPhone or iPad use **Share → Add to Home Screen**. You can also bookmark the studio directly. The project landing page requires a connection.
+2. Launch the installed app once online. Some browsers keep installed apps and regular tabs in separate storage. Wait for **Mixer and WAV ready offline** to use preview, presets and WAV export without a connection.
+3. For MP3, select **Save MP3 offline (~35 MB)**. An online MP3 export also saves the encoder when storage is available. Wait for **Ready offline · WAV and MP3** before disconnecting.
+4. To update, open Studio online, then close all Studio tabs and windows and reopen the app. Updates activate after the previous session ends.
+
+Clearing site data or running low on storage can remove cached files. Reconnect and check the offline status in the app. Keep JSON backups of your presets. The self-hosted server edition requires access to its server.
+
 ## Preview and mix
 
 Press **Play** to start audio. Pause and resume, drag the timeline to seek, or use **Repeat** to switch between continuous playback and one pass. Changing the loop length resets playback to the beginning. Repeat controls the preview only. A download contains one loop of the selected duration.

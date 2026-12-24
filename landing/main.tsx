@@ -98,8 +98,8 @@ function Landing() {
             Solfeggio <span>Studio</span>
           </h1>
           <p>
-            Mix nine frequencies and export MP3 or WAV loops right in your browser. No installation or
-            account required.
+            Mix nine frequencies and export MP3 or WAV loops right in your browser. Install the app for
+            offline use or start without an account.
           </p>
           <div className="cta inline">
             <a className="primary-link inline" href={import.meta.env.BASE_URL + 'app/'}>

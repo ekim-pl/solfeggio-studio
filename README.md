@@ -10,6 +10,10 @@ For a REST API or native FFmpeg encoding, run the server edition in one Docker c
 
 ![Solfeggio Studio showing the waveform, frequency mixer, pitch controls and export settings](docs/images/studio.png)
 
+## Use Studio offline
+
+Open [Studio](https://ekim-pl.github.io/solfeggio-studio/app/) online and choose **Install app** or bookmark the app URL. Open the installed app while connected and wait for **Mixer and WAV ready offline**. For MP3, choose **Save MP3 offline (~35 MB)** and wait for **Ready offline · WAV and MP3**. See the [offline guide](docs/guide.md#install-and-use-offline).
+
 ## Run the server edition locally
 
 From the repository root, start the application with Docker Compose v2.

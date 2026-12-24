@@ -7,7 +7,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:pages": "tsc --noEmit && tsc -p landing --noEmit && vite build --config landing/vite.config.ts && vite build --mode pages --base /solfeggio-studio/app/ --outDir dist/pages/app",
+    "build:pages": "tsc --noEmit && tsc -p landing --noEmit && vite build --config landing/vite.config.ts && vite build --mode pages --base /solfeggio-studio/app/ --outDir dist/pages/app && node scripts/build-pwa.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/api/server.js",
