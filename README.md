@@ -55,4 +55,4 @@ Open the local URL printed by Vite. Its development server also handles API call
 
 ## Licensing
 
-No license has been selected for the project source. Vite generates notices for bundled frontend dependencies in `dist/client/third-party-licenses.md` during the production build.
+The project source is released under the [MIT License](LICENSE). Vite generates notices for bundled frontend dependencies in `dist/client/third-party-licenses.md` during the production build.
