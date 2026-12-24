@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initialStudio as init, presetSchema, audioMix } from '../dist/presets.js'
+import { initialStudio as init, makePreset, presetSchema, audioMix } from '../dist/presets.js'
 import { setFrame, readState } from '../dist/link.js'
 import { mixPath } from '../dist/mix.js'
 import { app } from '../dist/api/app.js'
@@ -106,4 +106,25 @@ test('bank upload stops on disconnect, without sending queued parts', async () =
     /Disconnect/,
   )
   assert.equal(sent, 1)
+})
+test('turning effects off restores a valid v1 preset and both Link formats', () => {
+  const dry = { ...s, fx: undefined }
+  const clean = { ...init, seconds: 10 }
+  assert.deepEqual(makePreset('Dry', dry), { version: 1, name: 'Dry', settings: clean })
+  assert.deepEqual(setFrame(dry, 9), setFrame(clean, 9))
+  assert.deepEqual(setFrame(dry, 9, 2), setFrame(clean, 9, 2))
+})
+test('a delayed stereo WAV wraps without a discontinuity or extra frames', async () => {
+  const mix = audioMix({ ...s, fx: { ...fx, pan: Array(9).fill(50), delay: 100, feedback: 0 } })
+  const res = await app.request(mixPath(mix, 10, 'wav', 192))
+  assert.equal(res.status, 200)
+  const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-f', 'f32le', 'pipe:1'], {
+    input: Buffer.from(await res.arrayBuffer()),
+    maxBuffer: 5000000,
+  })
+  assert.equal(pcm.length, 48000 * 10 * 8)
+  for (const ch of [0, 4]) {
+    const seam = Math.abs(pcm.readFloatLE(ch) - pcm.readFloatLE(pcm.length - 8 + ch))
+    assert.ok(seam < 0.01, 'wrap step ' + seam)
+  }
 })

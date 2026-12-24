@@ -78,22 +78,44 @@ const options = z.object({
 })
 type Options = z.output<typeof options>
 
+// Keep only the first 20 ms. Rotate these frames to the tail and blend
+// the continuing effects into them, so the file wraps to the adjacent sample.
+function stereoLoop(render: (n: number) => Float32Array, total: number) {
+  const overlap = Math.round(sampleRate * 0.02)
+  const head = new Float32Array(2 * overlap)
+  function fill(block: Float32Array) {
+    for (let j = 0; j < block.length; j += 512) {
+      const n = Math.min(256, (block.length - j) / 2)
+      block.set(render(n).subarray(0, n * 2), j)
+    }
+  }
+  fill(head)
+  return (block: Float32Array, offset: number) => {
+    fill(block)
+    const start = total - overlap - offset
+    for (let j = Math.max(0, start); j < block.length / 2; j++) {
+      const i = j - start
+      const t = i / (overlap - 1)
+      const w = t * t * (3 - 2 * t)
+      for (let ch = 0; ch < 2; ch++) block[2 * j + ch] += (head[2 * i + ch] - block[2 * j + ch]) * w
+    }
+  }
+}
+
 async function* pcm(mix: Mix, seconds: number, signal: AbortSignal) {
   const render = mixer(mix, seconds, sampleRate)
   if (mix.fx && !wasm)
     wasm = readFile('public/sol.wasm').then((bytes) => WebAssembly.compile(new Uint8Array(bytes)))
-  const next = mix.fx ? stereo(await wasm!, renderRecord(mix, seconds), sampleRate) : null
   const total = seconds * sampleRate
+  const next = mix.fx
+    ? stereoLoop(stereo(await wasm!, renderRecord(mix, seconds), sampleRate), total)
+    : null
   for (let offset = 0; offset < total; offset += 16384) {
     signal.throwIfAborted()
     const frames = Math.min(16384, total - offset)
     const block = new Float32Array(frames * (next ? 2 : 1))
-    if (next) {
-      for (let j = 0; j < frames; j += 256) {
-        const count = Math.min(256, frames - j)
-        block.set(next(count).subarray(0, count * 2), j * 2)
-      }
-    } else render(block, offset)
+    if (next) next(block, offset)
+    else render(block, offset)
     yield Buffer.from(block.buffer)
     await setImmediate()
   }

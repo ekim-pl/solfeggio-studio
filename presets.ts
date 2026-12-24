@@ -42,7 +42,10 @@ export const presetSchema = z.discriminatedUnion('version', [
 ])
 export type Studio = z.infer<typeof studio> & { fx?: Effects }
 export function makePreset(name: string, settings: Studio) {
-  return presetSchema.parse({ name, version: settings.fx ? 2 : 1, settings })
+  const { fx, ...base } = settings
+  return presetSchema.parse(
+    fx === undefined ? { name, version: 1, settings: base } : { name, version: 2, settings },
+  )
 }
 export type Control = z.infer<typeof control>
 export type Preset = z.infer<typeof presetSchema>

@@ -42,6 +42,7 @@ curl -fsS 'http://localhost:8080/api/v1/loops/174/60.wav' -o tone.wav
 | `stepMs` | Yes | Target interval in milliseconds. Use 500, 1000, 2000 or 5000. |
 | `seed` | Yes | Integer from 1 to 9999. Required even when depth is zero. |
 | `overrides` | No | URL-encoded JSON object keyed by frequency. Each value contains all three numeric fields `depth`, `stepMs` and `seed`. Maximum decoded length is 1024 characters. |
+| `fx` | No | URL-encoded complete stereo settings object, at most 512 decoded characters. |
 | `kbps` | No | MP3 bitrate for either audio endpoint. The API defaults to 128 and the UI starts at 192. Omit for WAV. |
 
 The following request sets a single 528 Hz channel to 80% with its own depth. The fifth position in `levels` corresponds to 528 Hz.
@@ -57,6 +58,23 @@ curl -fsSG 'http://localhost:8080/api/v1/mix/10.wav' \
 ```
 
 Unlisted tones inherit the shared settings. An override with `depth: 0` keeps a tone fixed even when shared modulation is enabled. The preset JSON format includes editing state such as `enabled`. Only the effective controls belong in an API request.
+
+## Stereo export
+
+Without `fx`, the result is mono. With `fx`, both WAV and MP3 are stereo.
+All fields are required. The nine pan values follow the same order as levels
+and 50 is centre. Pan, motion, speed, noise, color, delay, feedback, reverb
+and decay accept integers 0–100. The hardware session index (0–5) and fade
+(0–30 seconds) are validated but do not change export duration.
+
+```json
+{"pan":[50,50,50,50,50,50,50,50,50],"motion":0,"speed":40,"noise":0,"color":50,"delay":0,"feedback":35,"reverb":0,"decay":55,"session":0,"fade":5}
+```
+
+Stereo files start 20 ms into the render. The encoder blends the continuing
+effect tails into those first 20 ms at the end of the file. This keeps the
+exact frame count and smooths the wrap. Live preview leaves effects running
+continuously. For sample-aligned repeats use WAV.
 
 ## Responses
 

@@ -29,6 +29,13 @@ try {
     await page.setViewportSize({ width, height: 800 })
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
   }
+  await page.getByRole('switch', { name: 'Stereo effects' }).click()
+  await click('Presets')
+  await page.getByLabel('Preset name').fill('Dry')
+  await click('Save')
+  const dry = await page.evaluate(() => JSON.parse(localStorage.getItem('solfeggio:preset:v1:dry')))
+  assert.equal(dry.version, 1)
+  assert.ok(!('fx' in dry.settings))
   assert.deepEqual(errors, [])
   console.log('Stereo playback, v2 save and 4 viewports OK')
 } finally {
