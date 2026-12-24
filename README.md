@@ -58,3 +58,22 @@ Open the local URL printed by Vite. Its development server also handles API call
 ## Licensing
 
 The project source is released under the [MIT License](LICENSE). Vite generates notices for bundled frontend dependencies in `dist/client/third-party-licenses.md` during the production build.
+
+## Optional SOL-1 Studio Link (development)
+
+The full app works without MIDI. For manual transfer with the SOL-1 prototype,
+use HTTPS or localhost and a browser with Web MIDI SysEx. Connect one FM-1
+running SOL-1, press GLO on the device to enable Link, then choose SOL-1 →
+Connect. Only Connect requests MIDI permission. The initial handshake reads
+the device state without changing the open mix. Closing the dialog disconnects.
+
+- Read from FM-1 replaces your current mix. Save unsaved work first.
+- Send to FM-1 replaces the device's current RAM scene. To keep it, stop and
+  press SAVE on the FM-1. Turn Link off with GLO when finished.
+- Transfers carry active layers, levels, effective pitch controls and duration.
+  Solo becomes one active layer at 100%. Disabled depth dials, preset names
+  and export options are not part of this protocol. Use JSON for full backups.
+
+This prototype uses protocol 1 and manual transfer only. The standalone landing
+page has no hardware panel. Run `npm test` and then `node scripts/link-smoke.mjs`
+with Playwright Chromium installed to test without a device.

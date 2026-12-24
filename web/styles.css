@@ -1078,3 +1078,28 @@ button:disabled:not(.export fieldset:disabled button) {
     font-size: 13px;
   }
 }
+.hardware-dialog .section-head {
+  margin: 14px 0 6px;
+}
+.hardware-dialog button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 880px) {
+  .hardware span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  header h1,
+  .help span {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .actions {
+    gap: 7px;
+  }
+  .preset-trigger span {
+    display: none;
+  }
+}

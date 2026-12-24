@@ -22,6 +22,7 @@ import { frequencies, bitrates, durations, loopPath, sampleRate, type Format } f
 import { mixPath, hasModulation, type Mix } from '../mix'
 import { audioMix, initialStudio, type Studio, type Control } from '../presets'
 import { Presets } from './Presets'
+import { Hardware } from './Hardware'
 import { Player } from './Player'
 import { colors, Rosette } from './Rosette'
 
@@ -379,6 +380,7 @@ function App() {
             Solfeggio<h1>Loop generator</h1>
           </div>
           <div className="actions flex items-center">
+            <Hardware settings={settings} load={s => { setTarget(0); setSettings(s) }} />
             <Presets
               settings={settings}
               load={(preset) => {

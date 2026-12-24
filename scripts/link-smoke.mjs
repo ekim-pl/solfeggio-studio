@@ -1,0 +1,81 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { setFrame } from '../dist/link.js'
+import { initialStudio } from '../dist/presets.js'
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+try {
+  for (const mode of ['unavailable', 'denied', 'connected']) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 680 } })
+    page.setDefaultTimeout(2500)
+    await page.route('https://studio.test/**', async (route) => {
+      const path = new URL(route.request().url()).pathname
+      await route.fulfill({ path: 'dist/client' + (path === '/' ? '/index.html' : path) })
+    })
+    await page.addInitScript(
+      ({ mode, frame }) => {
+        const input = Object.assign(new EventTarget(), {
+          name: 'SOL-1',
+          state: 'connected',
+          close: async () => {},
+        })
+        const output = {
+          name: 'SOL-1',
+          state: 'connected',
+          close: async () => {},
+          send(request) {
+            if (request[7] === 2) frame = request.slice()
+            frame[7] = 3
+            frame[8] = request[8]
+            frame[64] = -frame.slice(1, 64).reduce((a, b) => a + b, 0) & 127
+            input.dispatchEvent(
+              Object.assign(new Event('midimessage'), { data: Uint8Array.from(frame) }),
+            )
+          },
+        }
+        window.calls = 0
+        Object.defineProperty(navigator, 'requestMIDIAccess', {
+          value:
+            mode === 'unavailable'
+              ? undefined
+              : async () => {
+                  window.calls++
+                  if (mode === 'denied') throw new DOMException('Denied', 'NotAllowedError')
+                  return Object.assign(new EventTarget(), { inputs: [input], outputs: [output] })
+                },
+        })
+      },
+      { mode, frame: setFrame({ ...initialStudio, hz: 963 }, 1) },
+    )
+    await page.goto('https://studio.test/')
+    const click = (name) => page.getByRole('button', { name, exact: true }).click()
+    await click('SOL-1')
+    assert.equal(await page.evaluate(() => window.calls), 0)
+    if (mode === 'unavailable') await page.getByText(/Web MIDI is unavailable/).waitFor()
+    else {
+      await click('Connect')
+      if (mode === 'denied') await page.getByRole('alert').waitFor()
+      else {
+        await click('Read from FM-1')
+        await page.getByText(/Loaded into Studio/).waitFor()
+        await click('Send to FM-1')
+        await page.getByText(/Sent to RAM/).waitFor()
+        await click('Disconnect')
+      }
+    }
+    await click('Close')
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor()
+    if (mode === 'connected')
+      assert.equal(
+        await page
+          .getByRole('button', { name: '963 Hz', exact: true })
+          .getAttribute('aria-pressed'),
+        'true',
+      )
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    await page.close()
+    console.log('SOL-1 dialog OK:', mode)
+  }
+} finally {
+  await browser.close()
+}
