@@ -29,6 +29,17 @@ try {
           state: 'connected',
           close: async () => {},
           send(request) {
+            // The same MIDI input carries fm1-base display traffic during
+            // scene sync, diagnostics and every chunk of a bank transfer.
+            for (const data of [
+              [240, 0, 50, 65, 34, 0, 0, 64, 0, 1, 94, 63, 127, 1, 247],
+              [240, 0, 50, 69, 66, 0, 0, 0, 0, 0, 2, 4, 0, 0, 88, 10, 64, 19, 1, 247],
+              [240, 0, 50, 73, 58, 0, 0, 0, 0, 1, 96, 7, 8, 0, 0, 0, 6, 247],
+            ]) {
+              input.dispatchEvent(
+                Object.assign(new Event('midimessage'), { data: Uint8Array.from(data) }),
+              )
+            }
             if (request[6] !== frame[6]) return
             if (request[7] === 13) {
               const fields = [
