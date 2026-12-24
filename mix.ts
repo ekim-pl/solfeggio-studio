@@ -1,3 +1,4 @@
+import type { Effects } from './effects.js'
 import { amplitude, frequencies } from './settings.js'
 
 export type Modulation = {
@@ -8,6 +9,7 @@ export type Modulation = {
 
 export type Mix = Modulation & {
   levels: number[]
+  fx?: Effects
   overrides?: Record<number, Modulation>
 }
 export function channelMod(mix: Mix, hz: number): Modulation {
@@ -26,6 +28,7 @@ export function mixPath(mix: Mix, seconds: number, format: string, kbps: number)
   })
   if (mix.overrides && Object.keys(mix.overrides).length)
     params.set('overrides', JSON.stringify(mix.overrides))
+  if (mix.fx) params.set('fx', JSON.stringify(mix.fx))
   if (format === 'mp3') params.set('kbps', String(kbps))
   return '/api/v1/mix/' + seconds + '.' + format + '?' + params
 }

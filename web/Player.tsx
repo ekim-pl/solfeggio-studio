@@ -1,3 +1,4 @@
+import { renderRecord } from '../record'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Pause, Play, Repeat2, Volume2, VolumeX, AudioWaveform } from 'lucide-react'
 import { frequencies } from '../settings'
@@ -17,6 +18,7 @@ function track(progress: number): CSSProperties {
 
 export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
   const audio = useRef<AudioContext | null>(null)
+  const wasm = useRef<WebAssembly.Module | null>(null)
   const module = useRef<Promise<void> | null>(null)
   const node = useRef<AudioWorkletNode | null>(null)
   const gain = useRef<GainNode | null>(null)
@@ -50,11 +52,16 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
   async function play() {
     setLoading(true)
     try {
-      const ctx = (audio.current ??= new AudioContext())
+      const ctx = (audio.current ??= new AudioContext({ sampleRate: 48000 }))
       await ctx.resume()
       module.current ??= ctx.audioWorklet.addModule(previewUrl)
       await module.current
-      const source = new AudioWorkletNode(ctx, 'preview', { numberOfInputs: 0, outputChannelCount: [1] })
+      if (mix.fx && !wasm.current)
+        wasm.current = await WebAssembly.compileStreaming(fetch('/sol.wasm'))
+      const source = new AudioWorkletNode(ctx, 'preview', {
+        numberOfInputs: 0,
+        outputChannelCount: [2],
+      })
       const level = ctx.createGain()
       level.gain.value = 0
       source.connect(level).connect(ctx.destination)
@@ -68,7 +75,14 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
       }
       node.current = source
       gain.current = level
-      source.port.postMessage({ mix, seconds, seek: position, repeat })
+      source.port.postMessage({
+        mix,
+        seconds,
+        seek: mix.fx ? 0 : position,
+        repeat,
+        wasm: wasm.current,
+        record: mix.fx ? renderRecord(mix, seconds) : null,
+      })
       setPlaying(true)
       setError(false)
     } catch {
@@ -88,8 +102,18 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
     setPosition(0)
   }, [seconds])
   useEffect(() => {
-    node.current?.port.postMessage({ mix, seconds })
-  }, [mix, seconds, playing])
+    if (mix.fx && !wasm.current && node.current) {
+      pause()
+      setPosition(0)
+      return
+    }
+    node.current?.port.postMessage({
+      mix,
+      seconds,
+      wasm: wasm.current,
+      record: mix.fx ? renderRecord(mix, seconds) : null,
+    })
+  }, [mix, seconds])
   useEffect(() => {
     node.current?.port.postMessage({ repeat })
   }, [repeat, playing])
@@ -148,6 +172,7 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
             max={seconds}
             step="0.01"
             value={position}
+            disabled={!!mix.fx}
             aria-label="Playback position"
             aria-valuetext={clock(position)}
             style={track(position / seconds)}

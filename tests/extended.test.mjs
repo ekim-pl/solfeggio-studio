@@ -1,0 +1,79 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { initialStudio as init, presetSchema, audioMix } from '../dist/presets.js'
+import { setFrame, readState } from '../dist/link.js'
+import { mixPath } from '../dist/mix.js'
+import { app } from '../dist/api/app.js'
+import { execFileSync } from 'node:child_process'
+const fx = {
+  pan: [50, 50, 50, 50, 0, 50, 50, 50, 50],
+  motion: 0,
+  speed: 40,
+  noise: 0,
+  color: 50,
+  delay: 0,
+  feedback: 35,
+  reverb: 0,
+  decay: 55,
+  session: 2,
+  fade: 5,
+}
+const s = { ...init, fx, seconds: 10 }
+test('v2 presets and protocol preserve effects, v1 stays strict', () => {
+  const preset = { version: 2, name: 'Space', settings: s }
+  assert.deepEqual(presetSchema.parse(preset), preset)
+  for (const version of [1, 3])
+    assert.equal(presetSchema.safeParse({ ...preset, version }).success, false)
+  for (const patch of [{ fade: 31 }, { pan: [50] }, { motion: -1 }, { session: 6 }, { noise: 101 }])
+    assert.equal(
+      presetSchema.safeParse({ ...preset, settings: { ...s, fx: { ...fx, ...patch } } }).success,
+      false,
+    )
+  const record = setFrame(s, 12, 42)
+  assert.equal(record.length, 88)
+  assert.deepEqual(record.slice(64, 86), [...fx.pan, 0, 40, 0, 50, 0, 35, 0, 55, 2, 5, 2, 42, 0])
+  record[7] = 3
+  record[86] = (record[86] + 127) & 127
+  const response = readState(Uint8Array.from(record), 12, init)
+  assert.deepEqual(response.fx, fx)
+  assert.equal(setFrame(init, 12).length, 66)
+})
+for (const format of ['wav', 'mp3'])
+  test('v2 stereo ' + format + ' export keeps a hard-left pan', async () => {
+    const path = mixPath(audioMix(s), 10, format, 192)
+    const res = await app.request(path)
+    assert.equal(res.status, 200)
+    const bytes = Buffer.from(await res.arrayBuffer())
+    const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-f', 'f32le', 'pipe:1'], {
+      input: bytes,
+      maxBuffer: 5000000,
+    })
+    assert.ok(pcm.length >= 48000 * 10 * 8)
+    let left = 0,
+      right = 0
+    for (let i = 48000 * 8; i < 2 * 48000 * 8; i += 8) {
+      left = Math.max(left, Math.abs(pcm.readFloatLE(i)))
+      right = Math.max(right, Math.abs(pcm.readFloatLE(i + 4)))
+    }
+    assert.ok(left > 0.1 && right < 0.001)
+  })
+test('reject invalid effects at export boundary', async () => {
+  const path = mixPath({ ...audioMix(s), fx: { ...fx, session: 6 } }, 10, 'wav', 128)
+  assert.equal((await app.request(path)).status, 400)
+})
+test('versioned requests reject stale edits and return the new revision', async () => {
+  const { transact } = await import('../dist/link.js')
+  const input = new EventTarget()
+  const send = (request) => {
+    const reply = request.slice()
+    reply[7] = request[84] === 2 ? 3 : 4
+    reply[84] = 3
+    reply[86] = -reply.slice(1, 86).reduce((a, b) => a + b, 0) & 127
+    input.dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.from(reply) }))
+  }
+  const pair = { input, output: { send } }
+  const signal = new AbortController().signal
+  const ack = await transact(pair, setFrame(s, 12, 2), s, signal, 100)
+  assert.equal(ack.revision, 3)
+  await assert.rejects(transact(pair, setFrame(s, 13, 1), s, signal, 100), /changed/)
+})

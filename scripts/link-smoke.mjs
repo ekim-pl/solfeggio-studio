@@ -5,7 +5,7 @@ import { initialStudio } from '../dist/presets.js'
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
 try {
-  for (const mode of ['unavailable', 'denied', 'connected']) {
+  for (const mode of ['unavailable', 'denied', 'connected', 'live']) {
     const page = await browser.newPage({ viewport: { width: 320, height: 680 } })
     page.setDefaultTimeout(2500)
     await page.route('https://studio.test/**', async (route) => {
@@ -24,16 +24,26 @@ try {
           state: 'connected',
           close: async () => {},
           send(request) {
-            if (request[7] === 2) frame = request.slice()
+            if (request[6] !== frame[6]) return
+            if (request[7] === 2) {
+              frame = request.slice()
+              if (frame[6] === 2) frame[84]++
+              window.writes++
+            }
             frame[7] = 3
             frame[8] = request[8]
-            frame[64] = -frame.slice(1, 64).reduce((a, b) => a + b, 0) & 127
+            frame[frame.length - 2] = -frame.slice(1, -2).reduce((a, b) => a + b, 0) & 127
             input.dispatchEvent(
               Object.assign(new Event('midimessage'), { data: Uint8Array.from(frame) }),
             )
           },
         }
         window.calls = 0
+        window.writes = 0
+        window.edit = () => {
+          frame[84]++
+          frame[59] = 43
+        }
         Object.defineProperty(navigator, 'requestMIDIAccess', {
           value:
             mode === 'unavailable'
@@ -45,7 +55,7 @@ try {
                 },
         })
       },
-      { mode, frame: setFrame({ ...initialStudio, hz: 963 }, 1) },
+      { mode, frame: setFrame({ ...initialStudio, hz: 963 }, 1, mode === 'live' ? 1 : undefined) },
     )
     await page.goto('https://studio.test/')
     const click = (name) => page.getByRole('button', { name, exact: true }).click()
@@ -60,6 +70,21 @@ try {
         await page.getByText(/Loaded into Studio/).waitFor()
         await click('Send to FM-1')
         await page.getByText(/Sent to RAM/).waitFor()
+        if (mode === 'live') {
+          const toggle = page.getByRole('switch', { name: 'Live Sync' })
+          assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+          await toggle.click()
+          await click('Close')
+          await page.getByLabel('Reverb', { exact: true }).press('ArrowRight')
+          await page.waitForFunction(() => window.writes === 2)
+          await page.evaluate(() => window.edit())
+          await page.waitForFunction(
+            () => document.querySelector('[aria-label="Volume for 963 Hz"]')?.value === '43',
+          )
+          assert.equal(await page.evaluate(() => window.writes), 2)
+          await click('SOL-1')
+          await toggle.click()
+        }
         await click('Disconnect')
       }
     }

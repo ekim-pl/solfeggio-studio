@@ -1,3 +1,4 @@
+import { effectsSchema, type Effects } from './effects.js'
 import { z } from 'zod'
 import { frequencies, durations, bitrates } from './settings.js'
 import type { Mix, Modulation } from './mix.js'
@@ -30,12 +31,19 @@ const studio = z
     kbps: member(bitrates),
   })
   .refine((value) => value.solo || value.selected.length > 0)
-export const presetSchema = z.strictObject({
-  version: z.literal(1),
-  name: z.string().trim().min(1).max(60),
-  settings: studio,
-})
-export type Studio = z.infer<typeof studio>
+const name = z.string().trim().min(1).max(60)
+export const presetSchema = z.discriminatedUnion('version', [
+  z.strictObject({ version: z.literal(1), name, settings: studio }),
+  z.strictObject({
+    version: z.literal(2),
+    name,
+    settings: studio.safeExtend({ fx: effectsSchema }),
+  }),
+])
+export type Studio = z.infer<typeof studio> & { fx?: Effects }
+export function makePreset(name: string, settings: Studio) {
+  return presetSchema.parse({ name, version: settings.fx ? 2 : 1, settings })
+}
 export type Control = z.infer<typeof control>
 export type Preset = z.infer<typeof presetSchema>
 export const initialStudio: Studio = {
@@ -52,10 +60,11 @@ export const initialStudio: Studio = {
 function effective({ depth, stepMs, seed, enabled }: Control): Modulation {
   return { depth: enabled ? depth : 0, stepMs, seed }
 }
-export function audioMix({ solo, hz, levels, selected, mod, overrides }: Studio): Mix {
+export function audioMix({ solo, hz, levels, selected, mod, overrides, fx }: Studio): Mix {
   const active = solo ? [hz] : selected
   return {
     ...effective(mod),
+    ...(fx ? { fx } : {}),
     levels: frequencies.map((n) => (active.includes(n) ? (solo ? 100 : (levels[n] ?? 70)) : 0)),
     overrides: Object.fromEntries(
       active.filter((n) => overrides[n]).map((n) => [n, effective(overrides[n])]),

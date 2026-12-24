@@ -1,3 +1,4 @@
+import { Space } from './Space'
 import { useState, useMemo, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -43,32 +44,32 @@ function Help() {
           <Dialog.Description>Build a loop from one or more sine tones.</Dialog.Description>
           <h3>1. Choose your tones</h3>
           <p>
-            Use Solo for a single tone. In Mix, select tiles to add or remove tones. Switching to Solo
-            preserves your mix. Channel levels affect the exported file. At high combined levels, the
-            mixer reduces all channels proportionally.
+            Use Solo for a single tone. In Mix, select tiles to add or remove tones. Switching to
+            Solo preserves your mix. Channel levels affect the exported file. At high combined
+            levels, the mixer reduces all channels proportionally.
           </p>
           <h3>2. Add pitch modulation</h3>
           <p>
-            Depth sets the maximum pitch change in Hz. Randomize the seed or enter a number from 1 to
-            9999 to repeat a pattern with the same settings. Select a frequency to adjust its depth, rate
-            and seed or disable modulation for that tone. Choose Use shared settings to undo the
-            override.
+            Depth sets the maximum pitch change in Hz. Randomize the seed or enter a number from 1
+            to 9999 to repeat a pattern with the same settings. Select a frequency to adjust its
+            depth, rate and seed or disable modulation for that tone. Choose Use shared settings to
+            undo the override.
           </p>
           <h3>3. Preview your loop</h3>
           <p>
-            Start at low volume. Toggle repeat with the two arrows. Preview volume only affects what you
-            hear in the browser.
+            Start at low volume. Toggle repeat with the two arrows. Preview volume only affects what
+            you hear in the browser.
           </p>
           <h3>4. Save a preset</h3>
           <p>
-            Open Presets, enter a name and select Save. Load restores your mix, modulation and export
-            settings. A dot beside the name indicates unsaved changes.
+            Open Presets, enter a name and select Save. Load restores your mix, modulation and
+            export settings. A dot beside the name indicates unsaved changes.
           </p>
           <h3>5. Download your loop</h3>
           <p>
             Choose the length and format. MP3 keeps files small. Choose lossless WAV for editing or
-            precise looping, as some players add a gap between MP3 repeats. Both formats use 48 kHz mono
-            audio.
+            precise looping, as some players add a gap between MP3 repeats. Both formats use 48 kHz,
+            in stereo when effects are enabled.
           </p>
         </Dialog.Content>
       </Dialog.Portal>
@@ -237,7 +238,7 @@ function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; pat
   const { seconds, format, kbps } = settings
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const bytes = seconds * (format === 'mp3' ? kbps * 125 : sampleRate * 2)
+  const bytes = seconds * (format === 'mp3' ? kbps * 125 : sampleRate * (mix.fx ? 4 : 2))
   const size =
     bytes < 1000000
       ? Math.round(bytes / 1000) + ' KB'
@@ -247,7 +248,8 @@ function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; pat
     setError('')
     try {
       const active = frequencies.filter((_, i) => mix.levels[i] > 0)
-      const single = active.length === 1 && mix.levels.includes(100) && !hasModulation(mix)
+      const single =
+        !mix.fx && active.length === 1 && mix.levels.includes(100) && !hasModulation(mix)
       const result = await fetch(
         single ? loopPath(active[0], seconds, format, kbps) : mixPath(mix, seconds, format, kbps),
         {
@@ -380,7 +382,13 @@ function App() {
             Solfeggio<h1>Loop generator</h1>
           </div>
           <div className="actions flex items-center">
-            <Hardware settings={settings} load={s => { setTarget(0); setSettings(s) }} />
+            <Hardware
+              settings={settings}
+              load={(s) => {
+                setTarget(0)
+                setSettings(s)
+              }}
+            />
             <Presets
               settings={settings}
               load={(preset) => {
@@ -470,7 +478,8 @@ function App() {
                       <span>
                         <i
                           style={{
-                            background: colors[frequencies.indexOf(n as (typeof frequencies)[number])],
+                            background:
+                              colors[frequencies.indexOf(n as (typeof frequencies)[number])],
                           }}
                         />
                         {n} Hz
@@ -493,7 +502,9 @@ function App() {
                         data-custom={Boolean(overrides[n])}
                         onClick={() => {
                           setTarget(n)
-                          document.getElementById('modulation')?.scrollIntoView({ block: 'nearest' })
+                          document
+                            .getElementById('modulation')
+                            ?.scrollIntoView({ block: 'nearest' })
                         }}
                       >
                         <Waves size={14} />
@@ -508,6 +519,7 @@ function App() {
           </section>
           <div className="right-stack">
             <Modulator settings={settings} patch={patch} target={target} focus={setTarget} />
+            <Space settings={settings} patch={patch} />
             <ExportPanel mix={mix} settings={settings} patch={patch} />
           </div>
         </div>

@@ -11,3 +11,6 @@
 !mix.ts
 !presets.ts
 !link.ts
+!effects.ts
+!renderer.ts
+!record.ts

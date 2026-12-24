@@ -865,7 +865,7 @@ button:disabled:not(.export fieldset:disabled button) {
 .preset-trigger,
 .scopes button,
 .mod-link,
-.presets button:not(.close) {
+.presets button:not(.close):not(.switch) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -901,7 +901,7 @@ button:disabled:not(.export fieldset:disabled button) {
 .preset-trigger:hover,
 .scopes button:hover,
 .mod-link:hover,
-.presets button:not(.close):hover {
+.presets button:not(.close):not(.switch):hover {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
@@ -1102,4 +1102,52 @@ button:disabled:not(.export fieldset:disabled button) {
   .preset-trigger span {
     display: none;
   }
+}
+.stereo .dials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin-top: 16px;
+}
+.stereo label,
+.stereo p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stereo b {
+  float: right;
+  color: var(--accent-ink);
+}
+.stereo input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-width: 0;
+}
+.stereo h3 {
+  font-weight: 750;
+  margin: 20px 0 8px;
+}
+.stereo .pan {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.stereo .pan input {
+  margin-top: 0;
+}
+.stereo .pan b {
+  text-align: right;
+}
+.stereo select {
+  margin: 6px 0;
+  display: block;
+  color: var(--ink);
+  background: var(--paper);
+}
+.stereo p {
+  margin-top: 12px;
+  line-height: 1.6;
 }

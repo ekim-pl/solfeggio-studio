@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Bookmark, Download, Save, Trash2, Upload, X } from 'lucide-react'
-import { presetSchema, type Preset, type Studio } from '../presets'
+import { makePreset, presetSchema, type Preset, type Studio } from '../presets'
 
 const prefix = 'solfeggio:preset:v1:'
 const keyOf = (name: string) => prefix + name.trim().toLocaleLowerCase('en-US')
@@ -17,7 +17,13 @@ function downloadPreset(preset: Preset) {
 
 type Action = { kind: 'delete' | 'save' | 'import'; preset: Preset }
 
-export function Presets({ settings, load }: { settings: Studio; load: (settings: Studio) => void }) {
+export function Presets({
+  settings,
+  load,
+}: {
+  settings: Studio
+  load: (settings: Studio) => void
+}) {
   const [open, setOpen] = useState(false)
   const [list, setList] = useState<Preset[]>([])
   const [current, setCurrent] = useState<Preset>()
@@ -109,7 +115,11 @@ export function Presets({ settings, load }: { settings: Studio; load: (settings:
         setOpen(next)
       }}
     >
-      <Dialog.Trigger className="preset-trigger" aria-label="Presets" title={current?.name ?? 'Presets'}>
+      <Dialog.Trigger
+        className="preset-trigger"
+        aria-label="Presets"
+        title={current?.name ?? 'Presets'}
+      >
         <Bookmark size={17} />
         <span>{current?.name ?? 'Presets'}</span>
         {dirty && <i aria-label="Unsaved changes" />}
@@ -143,8 +153,7 @@ export function Presets({ settings, load }: { settings: Studio; load: (settings:
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (name.trim())
-                    commit({ kind: 'save', preset: { version: 1, name: name.trim(), settings } })
+                  if (name.trim()) commit({ kind: 'save', preset: makePreset(name, settings) })
                 }}
               >
                 <label htmlFor="preset-name">Preset name</label>

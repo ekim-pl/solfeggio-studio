@@ -1,13 +1,23 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cable, Download, Upload, X } from 'lucide-react'
-import { exchange, getFrame, selectPair, setFrame, type Pair } from '../link'
+import { transact, getFrame, selectPair, setFrame, type Pair } from '../link'
 import type { Studio } from '../presets'
 
-type Session = { controller: AbortController; pair?: Pair }
+type Session = { controller: AbortController; pair?: Pair; revision?: number; synced?: string }
+
+// Only compare the effective payload. JSON-only edits do not belong on the wire.
+function signature(s: Studio) {
+  return setFrame(s, 0, 0).slice(9, 84).join(',')
+}
 
 export function Hardware({ settings, load }: { settings: Studio; load: (s: Studio) => void }) {
   const session = useRef<Session | null>(null)
+  const latest = useRef(settings)
+  latest.current = settings
+  const [live, setLive] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [ready, setReady] = useState(false)
   const sequence = useRef(0)
   const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -19,10 +29,13 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     const current = session.current
     session.current = null
     current?.controller.abort()
+    if (reason) setOpen(true)
     if (current?.pair) {
       void current.pair.input.close().catch(() => {})
       void current.pair.output.close().catch(() => {})
     }
+    setLive(false)
+    setReady(false)
     setConnected(false)
     setBusy(false)
     setMessage('')
@@ -30,7 +43,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
   }
 
   async function transfer(action: 'connect' | 'send' | 'read') {
-    if (busy) return
+    if (busy || live) return
     const current: Session = session.current ?? { controller: new AbortController() }
     session.current = current
     const { signal } = current.controller
@@ -56,8 +69,40 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
       }
       if (!current.pair) throw Error('Connect to SOL-1 first.')
       const id = ++sequence.current & 127
-      const request = action === 'send' ? setFrame(settings, id) : getFrame(id)
-      const result = await exchange(current.pair, request, settings, signal)
+      const request =
+        action === 'send'
+          ? setFrame(settings, id, current.revision)
+          : getFrame(id, action === 'connect' || current.revision !== undefined ? 2 : 1)
+      let response
+      try {
+        response = await transact(
+          current.pair,
+          request,
+          settings,
+          signal,
+          action === 'connect' ? 450 : 1500,
+        )
+      } catch (e) {
+        if (
+          signal.aborted ||
+          action !== 'connect' ||
+          !(e instanceof Error) ||
+          !e.message.startsWith('No reply')
+        )
+          throw e
+        response = await transact(
+          current.pair,
+          getFrame(++sequence.current & 127),
+          settings,
+          signal,
+        )
+      }
+      const result = response.settings
+      current.revision = response.revision
+      if (action !== 'connect' && current.revision !== undefined) {
+        current.synced = signature(result)
+        setReady(true)
+      }
       if (signal.aborted) return
       setConnected(true)
       if (action === 'read') {
@@ -82,10 +127,51 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     }
   }
 
+  useEffect(() => {
+    const current = session.current
+    if (!live || !current?.pair) return
+    const pair = current.pair
+    const ctrl = new AbortController()
+    let wake: number
+    async function tick() {
+      if (ctrl.signal.aborted || !current || current.revision === undefined) return
+      try {
+        const captured = latest.current
+        const local = signature(captured)
+        const push = local !== current.synced
+        const id = ++sequence.current & 127
+        const response = await transact(
+          pair,
+          push ? setFrame(captured, id, current.revision) : getFrame(id, 2),
+          captured,
+          ctrl.signal,
+        )
+        if (ctrl.signal.aborted || current !== session.current) return
+        if (!push && current.revision !== response.revision) {
+          if (local !== signature(latest.current))
+            throw Error('Both mixes changed. Live Sync stopped to preserve both edits.')
+          load({ ...response.settings, format: latest.current.format, kbps: latest.current.kbps })
+        }
+        current.revision = response.revision
+        current.synced = signature(response.settings)
+        wake = window.setTimeout(tick, push ? 75 : 150)
+      } catch (e) {
+        if (!ctrl.signal.aborted) disconnect(e instanceof Error ? e.message : 'Live Sync stopped.')
+      }
+    }
+    wake = window.setTimeout(tick, 100)
+    return () => {
+      clearTimeout(wake)
+      ctrl.abort()
+    }
+  }, [live])
+
   return (
     <Dialog.Root
-      onOpenChange={(open) => {
-        if (!open) disconnect()
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next && !live) disconnect()
       }}
     >
       <Dialog.Trigger
@@ -94,7 +180,8 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
         title="SOL-1 Studio Link"
       >
         <Cable size={17} />
-        <span>SOL-1</span>
+        <span>{live ? 'Live' : 'SOL-1'}</span>
+        {live && <i aria-label="Live Sync active" />}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
@@ -129,18 +216,38 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
               {connected && (
                 <>
                   <div className="flex flex-wrap gap-2">
-                    <button disabled={busy} onClick={() => transfer('read')}>
+                    <button disabled={busy || live} onClick={() => transfer('read')}>
                       <Download size={16} />
                       Read from FM-1
                     </button>
-                    <button disabled={busy} onClick={() => transfer('send')}>
+                    <button disabled={busy || live} onClick={() => transfer('send')}>
                       <Upload size={16} />
                       Send to FM-1
                     </button>
                   </div>
+                  {session.current?.revision !== undefined && (
+                    <div className="section-head">
+                      <h3>Live Sync</h3>
+                      <button
+                        className="switch"
+                        aria-label="Live Sync"
+                        role="switch"
+                        aria-checked={live}
+                        disabled={!ready || busy}
+                        onClick={() => setLive(!live)}
+                      >
+                        <span />
+                      </button>
+                    </div>
+                  )}
                   <p>
                     Read replaces the current Studio mix. Send replaces the unsaved device scene.
-                    Neither action saves a preset. Closing this window disconnects Studio.
+                    Neither action saves a preset.{' '}
+                    {live
+                      ? 'Live Sync stays active when this window closes. Open SOL-1 to disconnect.'
+                      : session.current?.revision !== undefined
+                        ? 'Read or send once before enabling Live Sync. Closing disconnects unless Live Sync is on.'
+                        : 'Legacy firmware supports manual transfer without effects.'}
                   </p>
                 </>
               )}
