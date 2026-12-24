@@ -30,6 +30,26 @@ try {
           close: async () => {},
           send(request) {
             if (request[6] !== frame[6]) return
+            if (request[7] === 13) {
+              const fields = [
+                0x1234, 0, 1, 64, 16384, 0, 64, 0, 0, 64, 32, 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 0,
+              ]
+              const d = [
+                ...request.slice(0, 7),
+                14,
+                request[8],
+                1,
+                4,
+                ...fields.flatMap((v) =>
+                  Array.from({ length: 5 }, (_, i) => (v >>> (7 * i)) & 127),
+                ),
+              ]
+              d.push(-d.slice(1).reduce((a, b) => a + b, 0) & 127, 247)
+              input.dispatchEvent(
+                Object.assign(new Event('midimessage'), { data: Uint8Array.from(d) }),
+              )
+              return
+            }
             if (request[7] === 5) {
               const d = [...request.slice(0, 7), 6, request[8], 1, 5, ...Array(80).fill(0)]
               d[26] = 64
@@ -115,6 +135,10 @@ try {
             await page.getByRole('button', { name: 'Download diagnostics' }).isDisabled(),
             true,
           )
+          assert.equal(
+            await page.getByRole('button', { name: 'Download session report' }).isDisabled(),
+            true,
+          )
           await click('Close')
           await page.getByLabel('Reverb', { exact: true }).press('ArrowRight')
           await page.waitForFunction(() => window.writes === 2)
@@ -132,6 +156,13 @@ try {
           assert.equal(diagnostics.activeBlocks, 64)
           assert.equal(diagnostics.playing, true)
           assert.equal(await page.evaluate(() => window.writes), 2)
+          const sessionDownload = page.waitForEvent('download')
+          await click('Download session report')
+          const session = JSON.parse(await readFile(await (await sessionDownload).path(), 'utf8'))
+          assert.equal(session.fxPeaks[0].peakUs, 5)
+          assert.equal(session.captureBlocks, 0)
+          assert.equal(session.recentSceneBlocks, 32)
+          assert.equal(await page.evaluate(() => window.writes), 2)
           const downloading = page.waitForEvent('download')
           await click('Backup bank')
           const downloaded = await downloading
@@ -144,6 +175,10 @@ try {
           assert.equal(await page.evaluate(() => window.staged), 32)
         } else {
           assert.equal(await page.getByRole('button', { name: 'Download diagnostics' }).count(), 0)
+          assert.equal(
+            await page.getByRole('button', { name: 'Download session report' }).count(),
+            0,
+          )
           await click('Disconnect')
         }
       }

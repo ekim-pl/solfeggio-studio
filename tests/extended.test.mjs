@@ -207,3 +207,98 @@ test('disconnect cancels diagnostics and clears the MIDI listener', async () => 
   await assert.rejects(pending, /Disconnected/)
   assert.equal(removed, true)
 })
+
+import { parseSessionReport, requestSessionReport } from '../dist/link.js'
+test('last PLAY counts frames, keeps raw FX ticks and rejects inconsistent reports', () => {
+  const values = [
+    0x8123abcd,
+    0x856014,
+    1,
+    310079,
+    79380000,
+    1,
+    310079,
+    310079,
+    100,
+    150,
+    84,
+    5,
+    7,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4640 * 24,
+  ]
+  const encode = (numbers, flags = 2) =>
+    Uint8Array.from(
+      frame(
+        14,
+        7,
+        [
+          1,
+          flags,
+          ...numbers.flatMap((n) => Array.from({ length: 5 }, (_, i) => (n >>> (7 * i)) & 127)),
+        ],
+        2,
+      ),
+    )
+  const d = encode(values)
+  const r = parseSessionReport(d, 7)
+  assert.equal(r.build, '8123ABCD')
+  assert.equal(r.jedec, '856014')
+  assert.equal(r.activeFrames / r.sampleRate, 1800)
+  assert.equal(r.timerEnded, true)
+  assert.equal(r.fxPeaks[0].peakUs, null)
+  assert.deepEqual(r.fxPeaks[7], {
+    noise: true,
+    delay: true,
+    reverb: true,
+    peakTicks: 111360,
+    peakUs: 4640,
+  })
+  assert.equal(r.recentSceneBlocks, 84)
+  assert.equal(r.usbOutErrors, 9)
+  assert.equal(parseSessionReport(d, 6), null)
+  for (const [index, n] of [
+    [1, 0x1000000],
+    [3, 310078],
+    [4, 0],
+    [5, 0],
+    [8, 310080],
+    [10, 151],
+    [21, 111359],
+  ])
+    assert.equal(parseSessionReport(encode(values.with(index, n)), 7), null)
+  for (const invalid of [
+    encode(values, 3),
+    encode(values, 8),
+    encode(values, 16),
+    d.subarray(1),
+    d.with(7, 6),
+    d.with(121, d[121] ^ 1),
+  ])
+    assert.equal(parseSessionReport(invalid, 7), null)
+  const near = encode(values.with(5, 0).with(21, 111359))
+  assert.equal(parseSessionReport(near, 7).fxPeaks[7].peakUs, 4640)
+  assert.equal(parseSessionReport(near, 7).overBudget, 0)
+})
+test('session report sends only a read and ignores unrelated replies', async () => {
+  const input = new EventTarget()
+  const send = (data) =>
+    input.dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.from(data) }))
+  const output = {
+    send(bytes) {
+      assert.deepEqual(bytes, frame(13, 127, [], 2))
+      send(frame(14, 126, [1, 0, ...Array(110).fill(0)], 2))
+      send(frame(14, 127, [1, 4, ...Array(110).fill(0)], 2))
+    },
+  }
+  const report = await requestSessionReport({ input, output }, 127, new AbortController().signal)
+  assert.equal(report.source, 'host')
+  assert.equal(report.activeBlocks, 0)
+})

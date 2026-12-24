@@ -93,6 +93,14 @@ access. The handshake reads the device version without replacing your mix.
   Reports contain build and flash type, playback counters and USB statistics.
   No device serial, scene, bank or preference contents are included. A target
   report may come from an emulator. Label the test setup separately.
+- Download session report saves one PLAY interval. Use build F55E9A03
+  or a compatible build with the optional v2 RUN command (schema 1).
+  Turn off Live Sync after the trial, keep Link enabled and download before
+  the next PLAY. A snapshot taken during playback has `playing: true`.
+  The JSON records active frames, block counts for layer and USB capture
+  activity, per-effect peak times and error deltas. A recent scene request
+  covers up to 172 blocks. This measures traffic, without identifying a client.
+  Downloading either report is read-only. Neither requires sending a mix.
 
 The landing page has no hardware panel. Run `npm test` then
 `npm run test:link` with Playwright Chromium installed to exercise

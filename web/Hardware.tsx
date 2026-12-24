@@ -2,7 +2,15 @@ import { bankFile, parseBank, transferBank } from '../bank'
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cable, Download, Upload, X } from 'lucide-react'
-import { requestDiagnostics, transact, getFrame, selectPair, setFrame, type Pair } from '../link'
+import {
+  requestSessionReport,
+  requestDiagnostics,
+  transact,
+  getFrame,
+  selectPair,
+  setFrame,
+  type Pair,
+} from '../link'
 import type { Studio } from '../presets'
 
 type Session = { controller: AbortController; pair?: Pair; revision?: number; synced?: string }
@@ -52,7 +60,10 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   }
 
-  async function deviceAction(action: 'backup' | 'restore' | 'diagnostics', file?: File) {
+  async function deviceAction(
+    action: 'backup' | 'restore' | 'diagnostics' | 'session',
+    file?: File,
+  ) {
     const current = session.current
     if (!current?.pair || busy || live) return
     const signal = current.controller.signal
@@ -60,6 +71,17 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setMessage('')
     setError('')
     try {
+      if (action === 'session') {
+        const report = await requestSessionReport(current.pair, ++sequence.current & 127, signal)
+        if (signal.aborted) return
+        if (!report.activeBlocks) throw Error('No session data. Press PLAY on the FM-1 first.')
+        const json = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+        download(json, 'SOL-1-' + report.build + '-play-' + report.playNumber + '.json')
+        setMessage(
+          `${report.playing ? 'Snapshot' : 'Session'} saved. ${Math.floor(report.activeFrames / 44100)} s, ${report.overBudget} over budget, ${report.xruns} xruns, ${report.usbInErrors + report.usbOutErrors} USB errors.`,
+        )
+        return
+      }
       if (action === 'diagnostics') {
         const report = await requestDiagnostics(current.pair, ++sequence.current & 127, signal)
         if (signal.aborted) return
@@ -307,6 +329,9 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                         </button>
                         <button disabled={busy || live} onClick={() => deviceAction('diagnostics')}>
                           Download diagnostics
+                        </button>
+                        <button disabled={busy || live} onClick={() => deviceAction('session')}>
+                          Download session report
                         </button>
                         <input
                           type="file"

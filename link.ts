@@ -215,21 +215,30 @@ export function queryDevice<T>(
 }
 
 // Schema 1. Keep unsigned values intact, including bit 31.
-export function parseDiagnostics(d: Uint8Array, id: number) {
+function readReport(d: Uint8Array, id: number, command: number, count: number, maxFlags: number) {
   if (
-    d.length !== 93 ||
-    [240, 125, 83, 79, 76, 49, 2, 6, id, 1].some((v, i) => d[i] !== v) ||
-    d[10] > 63 ||
-    d[92] !== 247 ||
+    d.length !== 13 + 5 * count ||
+    [240, 125, 83, 79, 76, 49, 2, command, id, 1].some((v, i) => d[i] !== v) ||
+    d[10] > maxFlags ||
+    d[d.length - 1] !== 247 ||
     d.subarray(1, -1).some((v) => v > 127) ||
     d.subarray(1, -1).reduce((a, b) => a + b, 0) % 128
   )
     return null
   const fields: number[] = []
-  for (let i = 11; i < 91; i += 5) {
+  for (let i = 11; i < d.length - 2; i += 5) {
     if (d[i + 4] > 15) return null
     fields.push(d.subarray(i, i + 5).reduce((sum, v, j) => sum + v * 2 ** (j * 7), 0))
   }
+  if (fields[1] > 0xffffff) return null
+  return fields
+}
+
+const hex = (v: number, n: number) => v.toString(16).padStart(n, '0').toUpperCase()
+
+export function parseDiagnostics(d: Uint8Array, id: number) {
+  const fields = readReport(d, id, 6, 16, 63)
+  if (!fields) return null
   const [
     build,
     chip,
@@ -248,9 +257,8 @@ export function parseDiagnostics(d: Uint8Array, id: number) {
     outOverruns,
     revision,
   ] = fields
-  if (chip > 0xffffff || revision > 16383 || overBudget > activeBlocks) return null
+  if (revision > 16383 || overBudget > activeBlocks) return null
   const flags = d[10]
-  const hex = (v: number, n: number) => v.toString(16).padStart(n, '0').toUpperCase()
   return {
     schema: 1,
     source: flags & 4 ? 'host' : 'target',
@@ -291,5 +299,83 @@ export function requestDiagnostics(pair: Pair, id: number, signal: AbortSignal) 
     frame(5, id, [], 2),
     (data) => parseDiagnostics(data, id),
     'No diagnostics reply. Check Studio Link and firmware support.',
+  )
+}
+
+export function parseSessionReport(d: Uint8Array, id: number) {
+  const fields = readReport(d, id, 14, 22, 15)
+  if (!fields) return null
+  const [
+    build,
+    chip,
+    playNumber,
+    activeBlocks,
+    activeFrames,
+    overBudget,
+    nineLayerBlocks,
+    allFxBlocks,
+    captureBlocks,
+    linkBlocks,
+    recentSceneBlocks,
+    xruns,
+    usbInErrors,
+    usbOutErrors,
+    ...peaks
+  ] = fields
+  const flags = d[10]
+  const saturated = Boolean(flags & 8)
+  const playing = Boolean(flags & 1)
+  const timerEnded = Boolean(flags & 2)
+  if (
+    (playing && timerEnded) ||
+    (timerEnded && !activeBlocks) ||
+    fields.slice(5, 11).some((n) => n > activeBlocks) ||
+    recentSceneBlocks > linkBlocks ||
+    (saturated ? activeFrames !== 0xffffffff : Math.ceil(activeFrames / 256) !== activeBlocks) ||
+    Boolean(overBudget) !== peaks.some((t) => t >= 4640 * 24)
+  )
+    return null
+  return {
+    type: 'SOL-1 session',
+    schema: 1,
+    source: flags & 4 ? 'host' : 'target',
+    build: hex(build, 8),
+    jedec: chip ? hex(chip, 6) : null,
+    playNumber,
+    playing,
+    timerEnded,
+    saturated,
+    sampleRate: 44100,
+    blockSize: 256,
+    activeFrames,
+    activeBlocks,
+    budgetUs: 4640,
+    overBudget,
+    nineLayerBlocks,
+    allFxBlocks,
+    captureBlocks,
+    linkBlocks,
+    recentSceneBlocks,
+    sceneWindowBlocks: 172,
+    xruns,
+    usbInErrors,
+    usbOutErrors,
+    fxPeaks: peaks.map((ticks, mask) => ({
+      noise: Boolean(mask & 1),
+      delay: Boolean(mask & 2),
+      reverb: Boolean(mask & 4),
+      peakTicks: ticks || null,
+      peakUs: ticks ? Math.ceil(ticks / 24) : null,
+    })),
+  }
+}
+
+export function requestSessionReport(pair: Pair, id: number, signal: AbortSignal) {
+  return queryDevice(
+    pair,
+    signal,
+    frame(13, id, [], 2),
+    (data) => parseSessionReport(data, id),
+    'No session report. Check Studio Link and firmware support.',
   )
 }
