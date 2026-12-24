@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+.npmrc
+.aws/
+.agents/
+.codex/
+ngrok.yml
+ngrok.yaml
+
+# Local exports and editor files
+*.mp3
+*.wav
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

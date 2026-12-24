@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and its system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Build and start the application
+        run: docker compose up --build --detach --wait
+      - name: Test the running API and decoded audio
+        run: docker compose exec -T -e APP_URL=http://127.0.0.1:8080 studio node --test tests/audio.test.mjs
+      - name: Test the browser interface
+        run: npm run test:ui
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the application
+        if: always()
+        run: docker compose down

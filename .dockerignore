@@ -1,0 +1,12 @@
+*
+!package*.json
+!tsconfig*.json
+!settings.ts
+!vite.config.ts
+!index.html
+!web/
+!public/
+!api/
+!tests/
+!mix.ts
+!presets.ts
