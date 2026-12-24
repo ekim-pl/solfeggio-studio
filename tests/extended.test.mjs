@@ -197,13 +197,14 @@ test('disconnect cancels diagnostics and clears the MIDI listener', async () => 
       output: {
         send(bytes) {
           assert.deepEqual(bytes, frame(5, 42, [], 2))
+          // Cancel in flight, after the cable lock and listener are acquired.
+          controller.abort()
         },
       },
     },
     42,
     controller.signal,
   )
-  controller.abort()
   await assert.rejects(pending, /Disconnected/)
   assert.equal(removed, true)
 })
