@@ -158,39 +158,47 @@ function Modulator({
           )}
         </div>
       )}
-      {value.enabled && (
+      {settings.fx?.mode === 'drone' && <p className="scope-info">Drone holds pitch steady.</p>}
+      {(value.enabled || settings.fx?.mode === 'random') && (
         <div className="mod-options">
-          <label className="block">
-            <span className="flex justify-between">
-              Depth <b>{depthLabel(value)}</b>
-            </span>
-            <input
-              type="range"
-              min="1"
-              max="100"
-              step="1"
-              value={value.depth}
-              aria-label="Modulation depth"
-              aria-valuetext={value.depth / 10 + ' Hz'}
-              style={fill(value.depth)}
-              onChange={(e) => {
-                update({ depth: +e.target.value })
-              }}
-            />
-          </label>
-          <div className="selectors grid grid-cols-2 gap-4">
-            <label>
-              Change rate
-              <span>
-                <select value={value.stepMs} onChange={(e) => update({ stepMs: +e.target.value })}>
-                  <option value="5000">Very slow</option>
-                  <option value="2000">Slow</option>
-                  <option value="1000">Medium</option>
-                  <option value="500">Fast</option>
-                </select>
-                <ChevronDown />
+          {value.enabled && (
+            <label className="block">
+              <span className="flex justify-between">
+                Depth <b>{depthLabel(value)}</b>
               </span>
+              <input
+                type="range"
+                min="1"
+                max="100"
+                step="1"
+                value={value.depth}
+                aria-label="Modulation depth"
+                aria-valuetext={value.depth / 10 + ' Hz'}
+                style={fill(value.depth)}
+                onChange={(e) => {
+                  update({ depth: +e.target.value })
+                }}
+              />
             </label>
+          )}
+          <div className="selectors grid grid-cols-2 gap-4">
+            {value.enabled && (
+              <label>
+                Change rate
+                <span>
+                  <select
+                    value={value.stepMs}
+                    onChange={(e) => update({ stepMs: +e.target.value })}
+                  >
+                    <option value="5000">Very slow</option>
+                    <option value="2000">Slow</option>
+                    <option value="1000">Medium</option>
+                    <option value="500">Fast</option>
+                  </select>
+                  <ChevronDown />
+                </span>
+              </label>
+            )}
             <div className="variant-field">
               <label htmlFor="seed">Seed</label>
               <span className="variant">

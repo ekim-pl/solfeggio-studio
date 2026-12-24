@@ -1,6 +1,8 @@
 import { z } from 'zod'
+export const profiles = ['classic', 'drone', 'evolve', 'random'] as const
 const dial = z.int().min(0).max(100)
 export const effectsSchema = z.strictObject({
+  mode: z.enum(profiles).optional(),
   pan: z.array(dial).length(9),
   motion: dial,
   speed: dial,
@@ -42,14 +44,17 @@ export function fxBytes(f: Effects) {
     f.decay,
     f.session,
     f.fade,
-    2,
+    2 + 8 * profiles.indexOf(f.mode ?? 'classic'),
   ]
 }
 export function parseFx(bytes: Uint8Array) {
-  if (bytes.length !== 20 || bytes[19] !== 2) return null
+  if (bytes.length !== 20 || (bytes[19] & 7) !== 2) return null
+  const mode = profiles[bytes[19] >> 3]
+  if (!mode) return null
   const [motion, speed, noise, color, delay, feedback, reverb, decay, session, fade] =
     bytes.subarray(9)
   const result = effectsSchema.safeParse({
+    ...(mode === 'classic' ? {} : { mode }),
     pan: Array.from(bytes.subarray(0, 9)),
     motion,
     speed,

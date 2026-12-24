@@ -62,7 +62,7 @@ Unlisted tones inherit the shared settings. An override with `depth: 0` keeps a 
 ## Stereo export
 
 Without `fx`, the result is mono. With `fx`, both WAV and MP3 are stereo.
-All fields are required. The nine pan values follow the same order as levels
+All fields except `mode` are required. The nine pan values follow the same order as levels
 and 50 is centre. Pan, motion, speed, noise, color, delay, feedback, reverb
 and decay accept integers 0–100. The hardware session index (0–5) and fade
 (0–30 seconds) are validated but do not change export duration.
@@ -87,3 +87,7 @@ continuously. For sample-aligned repeats use WAV.
 | 503 | The encoder failed or timed out | Retry later and check server logs if the error persists. |
 
 Error bodies are JSON, for example `{"error":"Invalid export settings."}`. Audio responses include `Content-Length`, `Content-Disposition` and `Cache-Control: public, max-age=86400`. MP3 uses `audio/mpeg` and WAV uses `audio/wav`. Use the full path and query string as the cache key. Different settings can produce the same suggested filename.
+
+The optional `fx.mode` accepts `classic`, `drone`, `evolve` and `random`.
+Omitting the field keeps the original Classic behavior. Random uses the existing
+shared and per-frequency seed values, including when pitch depth is zero.

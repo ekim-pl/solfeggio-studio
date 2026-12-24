@@ -62,7 +62,7 @@ The project source is released under the [MIT License](LICENSE). Vite generates 
 ## Stereo and SOL-1 Studio Link (development)
 
 The full app works without hardware or MIDI. Space adds per-tone pan, motion,
-noise, delay and reverb. Stereo presets use JSON v2. Live preview and the
+noise, delay and reverb. The [four motion modes](docs/guide.md#motion-modes-and-the-fm-1) require matching SOL-1 firmware for hardware transfer. Stereo presets use JSON v2. Live preview and the
 export server use the same local WebAssembly renderer from solfeggio-core.
 Changing a stereo mix restarts the preview. Seeking remains available for
 the original v1 player. Session duration and fade are FM-1 transport settings.
@@ -89,5 +89,5 @@ access. The handshake reads the device version without replacing your mix.
   and SEL. Bank files exclude device preferences and Studio presets.
 
 The landing page has no hardware panel. Run `npm test` then
-`node scripts/link-smoke.mjs` with Playwright Chromium installed to exercise
-both protocol versions, Live Sync, backup and restore with simulated ports.
+`npm run test:link` with Playwright Chromium installed to exercise
+both protocol versions, Live Sync, backup, restore and conflicting edits in two Studio instances with simulated ports.

@@ -48,3 +48,22 @@ Presets live in browser storage for the current origin. Different protocols, hos
 | A repeated MP3 has a gap | Try WAV or a player that honors MP3 encoder delay and padding. |
 | The server is busy | Wait a few seconds. Each server process can run two encoders at a time. |
 | A preset is missing | Return to the original browser and address, or import a JSON backup. |
+
+## Motion modes and the FM-1
+
+Enable Stereo effects in the full app. Classic retains the earlier level
+modulation. Drone holds pitch and pan steady, preserving the pitch dials.
+Evolve moves level and pan on a repeating curve. Random uses independent
+targets for each tone. Set the shared Seed or an individual Seed under Pitch
+modulation to reproduce the movement, even with pitch modulation turned off.
+
+Motion sets the amount and Speed changes the time between targets. Choosing
+Evolve or Random from zero motion sets it to 45. You can then turn it down to
+zero. A hard-left or hard-right tone stays pinned, so center it to hear travel.
+Save a JSON preset to keep these settings. With Link enabled, both directions
+carry the profile. Use matching firmware and Studio versions for new modes.
+On the FM-1 use ARP and K1 to change mode. Studio remains optional.
+
+Each Studio instance keeps its own unsaved edit. If another editor or the panel
+changes the scene first, Live Sync stops on a conflicting write. Save your mix
+locally, reconnect, then read the current scene or explicitly send your version.

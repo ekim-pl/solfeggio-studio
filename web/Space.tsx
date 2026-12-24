@@ -1,7 +1,15 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { flat, type Effects } from '../effects'
+import { flat, profiles, type Effects } from '../effects'
 import type { Studio } from '../presets'
 import { frequencies } from '../settings'
+
+const descriptions = {
+  classic: 'Motion adjusts the original level modulation.',
+  drone: 'Pitch and pan stay fixed. Your modulation settings return when you leave Drone.',
+  evolve: 'Level and pan follow smooth repeating curves. Speed sets the cycle length.',
+  random:
+    'Level and pan move between repeatable targets. Change Seed under Pitch modulation to vary the pattern.',
+}
 
 const knobs = [
   ['motion', 'Motion'],
@@ -22,6 +30,7 @@ export function Space({
   patch: (s: Partial<Studio>) => void
 }) {
   const { fx } = settings
+  const mode = fx?.mode ?? 'classic'
   const active = settings.solo ? [settings.hz] : settings.selected
   function adjust(p: Partial<Effects>) {
     if (fx) patch({ fx: { ...fx, ...p } })
@@ -45,6 +54,22 @@ export function Space({
       </div>
       {fx && (
         <>
+          <div className="profiles" role="group" aria-label="Motion mode">
+            {profiles.map((name) => (
+              <button
+                key={name}
+                aria-pressed={mode === name}
+                onClick={() => {
+                  if (name === mode) return
+                  const moving = name === 'evolve' || name === 'random'
+                  adjust({ mode: name, motion: moving && !fx.motion ? 45 : fx.motion })
+                }}
+              >
+                {name[0].toUpperCase() + name.slice(1)}
+              </button>
+            ))}
+          </div>
+          <p>{descriptions[mode]}</p>
           <div className="dials">
             {knobs.map(([key, label]) => (
               <label key={key}>
@@ -53,6 +78,7 @@ export function Space({
                   type="range"
                   min="0"
                   max="100"
+                  disabled={mode === 'drone' && (key === 'motion' || key === 'speed')}
                   aria-label={label}
                   value={fx[key]}
                   onChange={(e) => adjust({ [key]: +e.target.value })}

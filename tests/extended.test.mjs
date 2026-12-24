@@ -128,3 +128,24 @@ test('a delayed stereo WAV wraps without a discontinuity or extra frames', async
     assert.ok(seam < 0.01, 'wrap step ' + seam)
   }
 })
+test('motion tags round-trip without changing legacy frames or session controls', () => {
+  for (const [mode, tag] of [
+    ['drone', 10],
+    ['evolve', 18],
+    ['random', 26],
+  ]) {
+    const settings = { ...s, fx: { ...fx, mode, motion: 53, session: 5 } }
+    assert.deepEqual(makePreset('Movement', settings).settings, settings)
+    const bytes = setFrame(settings, 11, 16383)
+    assert.equal(bytes.length, 88)
+    assert.equal(bytes[83], tag)
+    bytes[7] = 3
+    bytes[86] = (bytes[86] + 127) & 127
+    assert.deepEqual(readState(Uint8Array.from(bytes), 11, init).fx, settings.fx)
+    bytes[83] += 32
+    bytes[86] = (bytes[86] + 96) & 127
+    assert.equal(readState(Uint8Array.from(bytes), 11, init), null)
+  }
+  assert.throws(() => makePreset('Bad', { ...s, fx: { ...fx, mode: 'unknown' } }))
+  assert.equal(setFrame(s, 1, 1)[83], 2)
+})

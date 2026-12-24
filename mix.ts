@@ -16,7 +16,10 @@ export function channelMod(mix: Mix, hz: number): Modulation {
   return mix.overrides?.[hz] ?? mix
 }
 export function hasModulation(mix: Mix) {
-  return frequencies.some((hz, i) => mix.levels[i] > 0 && channelMod(mix, hz).depth > 0)
+  return (
+    mix.fx?.mode !== 'drone' &&
+    frequencies.some((hz, i) => mix.levels[i] > 0 && channelMod(mix, hz).depth > 0)
+  )
 }
 
 export function mixPath(mix: Mix, seconds: number, format: string, kbps: number) {

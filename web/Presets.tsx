@@ -32,7 +32,9 @@ export function Presets({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const dirty = current && JSON.stringify(current.settings) !== JSON.stringify(settings)
+  const dirty =
+    current &&
+    JSON.stringify(current.settings) !== JSON.stringify(makePreset(current.name, settings).settings)
 
   function refresh() {
     try {
