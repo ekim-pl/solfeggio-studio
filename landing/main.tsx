@@ -1,0 +1,173 @@
+import { useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowDown,
+  ArrowUpRight,
+  AudioLines,
+  Check,
+  Copy,
+  Download,
+  Moon,
+  Sun,
+  Waves,
+} from 'lucide-react'
+import '@fontsource-variable/manrope'
+import '../web/styles.css'
+import './landing.css'
+import { Player } from '../web/Player'
+import { Rosette } from '../web/Rosette'
+import { frequencies } from '../settings'
+import { audioMix, initialStudio } from '../presets'
+import mixer from '../docs/images/mixer.png'
+
+const repo = 'https://github.com/ekim-pl/solfeggio-studio'
+const docs = repo + '/blob/main/docs/'
+const commands = `git clone ${repo}.git
+cd solfeggio-studio
+docker compose up --build --detach --wait`
+
+function Install() {
+  const [status, setStatus] = useState('Copy')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(commands)
+      setStatus('Copied')
+    } catch {
+      setStatus('Select and copy the commands below')
+    }
+    setTimeout(() => setStatus('Copy'), 3000)
+  }
+  return (
+    <section className="install" id="install">
+      <h2>Run Solfeggio Studio</h2>
+      <p>With Git and Docker Compose v2 installed, run these commands in your terminal.</p>
+      <div className="terminal">
+        <div className="row">
+          Terminal
+          <button onClick={copy} aria-live="polite">
+            {status === 'Copied' ? <Check size={16} /> : <Copy size={16} />}
+            {status}
+          </button>
+        </div>
+        <pre>
+          <code>{commands}</code>
+        </pre>
+      </div>
+      <p>
+        Once the container is healthy, open <a href="http://localhost:8080">localhost:8080</a>.
+      </p>
+      <a className="text-link" href={docs + 'deployment.md'}>
+        Deployment guide <ArrowUpRight size={16} />
+      </a>
+    </section>
+  )
+}
+
+function Landing() {
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const [hz, setHz] = useState(528)
+  const mix = useMemo(() => audioMix({ ...initialStudio, hz }), [hz])
+  return (
+    <div className="page landing" data-dark={dark}>
+      <header>
+        <div className="wrap row">
+          <a className="brand inline" href="#top">
+            <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" width="37" height="37" />
+            Solfeggio
+          </a>
+          <nav className="actions inline">
+            <a className="guide" href={docs + 'guide.md'}>
+              User guide
+            </a>
+            <a className="inline" href={repo}>
+              GitHub <ArrowUpRight size={16} />
+            </a>
+            <button
+              className="theme grid place-items-center"
+              aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun size={19} /> : <Moon size={19} />}
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main className="wrap">
+        <section className="hero">
+          <h1>
+            Solfeggio <span>Studio</span>
+          </h1>
+          <p>
+            Explore nine frequencies in your browser. Mix your own loops and export MP3 or WAV with the
+            open-source studio.
+          </p>
+          <div className="cta inline">
+            <a className="primary-link inline" href="#install">
+              Get started <ArrowDown size={17} />
+            </a>
+            <a className="secondary-link inline" href={repo}>
+              View on GitHub <ArrowUpRight size={17} />
+            </a>
+          </div>
+        </section>
+        <section aria-label="Interactive frequency preview">
+          <Player mix={mix} seconds={30} />
+          <div className="choices" role="group" aria-label="Choose a frequency">
+            {frequencies.map((n, i) => (
+              <button key={n} aria-pressed={n === hz} onClick={() => setHz(n)}>
+                <Rosette index={i} />
+                <span>
+                  {n} <small>Hz</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="hint">Select a frequency and press Play. Start at a low volume.</p>
+        </section>
+        <section className="features">
+          <div>
+            <h2>Inside the studio</h2>
+            <h3>
+              <AudioLines />
+              Mix up to nine tones
+            </h3>
+            <p>
+              Set each channel’s level, compare it in Solo and save your mix as a portable JSON preset.
+            </p>
+            <h3>
+              <Waves />
+              Shape each tone’s pitch
+            </h3>
+            <p>
+              Adjust depth and rate for individual frequencies. Reuse a seed to repeat the same pattern.
+            </p>
+            <h3>
+              <Download />
+              Export a loop
+            </h3>
+            <p>
+              Choose 10 seconds to 5 minutes of 48 kHz mono audio. Download a compact MP3 or a lossless
+              WAV for editing.
+            </p>
+            <a className="text-link" href={docs + 'guide.md'}>
+              Read the user guide <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <img
+            src={mixer}
+            loading="lazy"
+            width="1280"
+            height="1172"
+            alt="Studio mixer with per-tone levels and custom pitch modulation"
+          />
+        </section>
+        <Install />
+      </main>
+      <footer className="wrap row">
+        <a href={repo + '/blob/main/LICENSE'}>MIT License</a>
+        <a href={docs + 'api.md'}>API reference ↗</a>
+      </footer>
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<Landing />)

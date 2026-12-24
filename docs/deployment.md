@@ -49,3 +49,9 @@ The same image can run on a Linux container platform with a writable temporary d
 Use HTTPS for hosted instances. Browser preview relies on AudioWorklet, which needs a secure context such as localhost or HTTPS. The application has no built-in sign-in or per-user request quota. A public endpoint allows visitors to use the encoders. Configure access controls and request limits at the reverse proxy if needed.
 
 Export URLs contain rendering settings. Proxy logs or public caches may retain those URLs. Keep the full query string in cache keys and avoid adding private data to requests. No tunnel, token, preset file or hosting account is required by the repository.
+
+## GitHub Pages
+
+The [landing page](https://ekim-pl.github.io/solfeggio-studio/) uses the studio's player and AudioWorklet for local single-tone previews. The full mixer and file export run in the Docker application.
+
+Run `npm ci` and `npm run build:pages` to build the static site in `dist/pages`. The [Pages workflow](../.github/workflows/pages.yml) publishes that directory on pushes to main. For a fork, select GitHub Actions as the Pages source, update the repository links in `landing/main.tsx` and set the base path in `landing/vite.config.ts` to match the repository name.

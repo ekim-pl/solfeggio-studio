@@ -1,5 +1,7 @@
 # Solfeggio Studio
 
+[Try the interactive frequency preview](https://ekim-pl.github.io/solfeggio-studio/)
+
 Mix up to nine sine tones in your browser, preview a repeating loop, and download it as MP3 or WAV. Each tone can stay at a fixed frequency or follow its own repeatable pitch modulation pattern.
 
 Solfeggio Studio runs in one Docker container. The browser handles live playback and stores presets locally. The Node.js server renders exports with FFmpeg. No account, external API, database or cloud provider is required.
