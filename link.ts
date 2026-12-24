@@ -169,3 +169,127 @@ export function transact(
 export async function exchange(...args: Parameters<typeof transact>) {
   return (await transact(...args)).settings
 }
+
+export function queryDevice<T>(
+  pair: Pair,
+  signal: AbortSignal,
+  bytes: number[],
+  parse: (data: Uint8Array) => T | null,
+  timeout: string,
+) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => fail(Error(timeout)), 1500)
+    function cleanup() {
+      clearTimeout(timer)
+      pair.input.removeEventListener('midimessage', receive)
+      signal.removeEventListener('abort', cancel)
+    }
+    function fail(e: unknown) {
+      cleanup()
+      reject(e)
+    }
+    function cancel() {
+      fail(Error('Disconnected.'))
+    }
+    function receive(e: MIDIMessageEvent) {
+      try {
+        if (!e.data) return
+        const part = parse(e.data)
+        if (part !== null) {
+          cleanup()
+          resolve(part)
+        }
+      } catch (error) {
+        fail(error)
+      }
+    }
+    if (signal.aborted) return cancel()
+    signal.addEventListener('abort', cancel)
+    pair.input.addEventListener('midimessage', receive)
+    try {
+      pair.output.send(bytes)
+    } catch (e) {
+      fail(e)
+    }
+  })
+}
+
+// Schema 1. Keep unsigned values intact, including bit 31.
+export function parseDiagnostics(d: Uint8Array, id: number) {
+  if (
+    d.length !== 93 ||
+    [240, 125, 83, 79, 76, 49, 2, 6, id, 1].some((v, i) => d[i] !== v) ||
+    d[10] > 63 ||
+    d[92] !== 247 ||
+    d.subarray(1, -1).some((v) => v > 127) ||
+    d.subarray(1, -1).reduce((a, b) => a + b, 0) % 128
+  )
+    return null
+  const fields: number[] = []
+  for (let i = 11; i < 91; i += 5) {
+    if (d[i + 4] > 15) return null
+    fields.push(d.subarray(i, i + 5).reduce((sum, v, j) => sum + v * 2 ** (j * 7), 0))
+  }
+  const [
+    build,
+    chip,
+    uptimeMs,
+    activeBlocks,
+    peakTicks,
+    overBudget,
+    xruns,
+    inPackets,
+    inUnderruns,
+    inOverruns,
+    inMissed,
+    inStalls,
+    outPackets,
+    outUnderruns,
+    outOverruns,
+    revision,
+  ] = fields
+  if (chip > 0xffffff || revision > 16383 || overBudget > activeBlocks) return null
+  const flags = d[10]
+  const hex = (v: number, n: number) => v.toString(16).padStart(n, '0').toUpperCase()
+  return {
+    schema: 1,
+    source: flags & 4 ? 'host' : 'target',
+    build: hex(build, 8),
+    jedec: chip ? hex(chip, 6) : null,
+    playing: Boolean(flags & 1),
+    bankReadOnly: Boolean(flags & 2),
+    preferencesReadOnly: Boolean(flags & 32),
+    uptimeMs,
+    activeBlocks,
+    peakTicks,
+    peakUs: Math.ceil(peakTicks / 24),
+    overBudget,
+    budgetUs: 4640,
+    xruns,
+    usbIn: {
+      active: Boolean(flags & 8),
+      packets: inPackets,
+      underruns: inUnderruns,
+      overruns: inOverruns,
+      missed: inMissed,
+      stalls: inStalls,
+    },
+    usbOut: {
+      active: Boolean(flags & 16),
+      packets: outPackets,
+      underruns: outUnderruns,
+      overruns: outOverruns,
+    },
+    revision,
+  }
+}
+
+export function requestDiagnostics(pair: Pair, id: number, signal: AbortSignal) {
+  return queryDevice(
+    pair,
+    signal,
+    frame(5, id, [], 2),
+    (data) => parseDiagnostics(data, id),
+    'No diagnostics reply. Check Studio Link and firmware support.',
+  )
+}

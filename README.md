@@ -87,6 +87,12 @@ access. The handshake reads the device version without replacing your mix.
   20 seconds use SEL then SAVE on the FM-1 to replace all slots, or HOME to
   cancel. The current RAM mix stays active. Load a restored slot with PRESET
   and SEL. Bank files exclude device preferences and Studio presets.
+- Download diagnostics requests one read-only JSON report with Live Sync off.
+  This optional v2 extension needs SOL-1 build 92F1CF3D or compatible firmware
+  implementing solfeggio-core 16f6a16 INFO schema 1. Older devices can time out.
+  Reports contain build and flash type, playback counters and USB statistics.
+  No device serial, scene, bank or preference contents are included. A target
+  report may come from an emulator. Label the test setup separately.
 
 The landing page has no hardware panel. Run `npm test` then
 `npm run test:link` with Playwright Chromium installed to exercise

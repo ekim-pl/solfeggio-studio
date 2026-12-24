@@ -1,4 +1,4 @@
-import { frame, type Pair } from './link.js'
+import { frame, queryDevice, type Pair } from './link.js'
 
 const size = 2696
 const magic = [83, 76, 66, 2]
@@ -65,43 +65,6 @@ export function parsePart(d: Uint8Array, id: number, index: number, writing: boo
   const crc = d.slice(11, 16).reduce((v, n, i) => v + n * 2 ** (7 * i), 0)
   return { crc, last: d[10], record: d.subarray(16, -2) }
 }
-function request(pair: Pair, id: number, index: number, signal: AbortSignal, upload?: Uint8Array) {
-  return new Promise<NonNullable<ReturnType<typeof parsePart>>>((resolve, reject) => {
-    const timer = setTimeout(() => fail(Error('Bank transfer timed out.')), 1500)
-    function cleanup() {
-      clearTimeout(timer)
-      pair.input.removeEventListener('midimessage', receive)
-      signal.removeEventListener('abort', cancel)
-    }
-    function fail(e: unknown) {
-      cleanup()
-      reject(e)
-    }
-    function cancel() {
-      fail(Error('Disconnected.'))
-    }
-    function receive(e: MIDIMessageEvent) {
-      try {
-        if (!e.data) return
-        const part = parsePart(e.data, id, index, !!upload)
-        if (part) {
-          cleanup()
-          resolve(part)
-        }
-      } catch (error) {
-        fail(error)
-      }
-    }
-    if (signal.aborted) return cancel()
-    signal.addEventListener('abort', cancel)
-    pair.input.addEventListener('midimessage', receive)
-    try {
-      pair.output.send(bankFrame(id, index, upload))
-    } catch (e) {
-      fail(e)
-    }
-  })
-}
 export async function transferBank(
   pair: Pair,
   nextId: () => number,
@@ -113,7 +76,14 @@ export async function transferBank(
   else data.set(magic)
   let expected = upload ? bankCrc(upload) : undefined
   for (let i = 0; i < 32; i++) {
-    const part = await request(pair, nextId(), i, signal, upload)
+    const id = nextId()
+    const part = await queryDevice(
+      pair,
+      signal,
+      bankFrame(id, i, upload),
+      (data) => parsePart(data, id, i, !!upload),
+      'Bank transfer timed out.',
+    )
     expected ??= part.crc
     if (part.crc !== expected) throw Error('Bank changed during transfer. Try again.')
     if (!upload) {

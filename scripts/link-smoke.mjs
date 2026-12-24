@@ -30,6 +30,15 @@ try {
           close: async () => {},
           send(request) {
             if (request[6] !== frame[6]) return
+            if (request[7] === 5) {
+              const d = [...request.slice(0, 7), 6, request[8], 1, 5, ...Array(80).fill(0)]
+              d[26] = 64
+              d.push(-d.slice(1).reduce((a, b) => a + b, 0) & 127, 247)
+              input.dispatchEvent(
+                Object.assign(new Event('midimessage'), { data: Uint8Array.from(d) }),
+              )
+              return
+            }
             if (request[7] === 8 || request[7] === 9) {
               const writing = request[7] === 9
               const d = [
@@ -102,6 +111,10 @@ try {
           const toggle = page.getByRole('switch', { name: 'Live Sync' })
           assert.equal(await toggle.getAttribute('aria-checked'), 'false')
           await toggle.click()
+          assert.equal(
+            await page.getByRole('button', { name: 'Download diagnostics' }).isDisabled(),
+            true,
+          )
           await click('Close')
           await page.getByLabel('Reverb', { exact: true }).press('ArrowRight')
           await page.waitForFunction(() => window.writes === 2)
@@ -112,6 +125,13 @@ try {
           assert.equal(await page.evaluate(() => window.writes), 2)
           await click('SOL-1')
           await toggle.click()
+          const report = page.waitForEvent('download')
+          await click('Download diagnostics')
+          const diagnostics = JSON.parse(await readFile(await (await report).path(), 'utf8'))
+          assert.equal(diagnostics.source, 'host')
+          assert.equal(diagnostics.activeBlocks, 64)
+          assert.equal(diagnostics.playing, true)
+          assert.equal(await page.evaluate(() => window.writes), 2)
           const downloading = page.waitForEvent('download')
           await click('Backup bank')
           const downloaded = await downloading
@@ -122,7 +142,10 @@ try {
           await (await choosing).setFiles(path)
           await page.getByText(/Bank staged/).waitFor()
           assert.equal(await page.evaluate(() => window.staged), 32)
-        } else await click('Disconnect')
+        } else {
+          assert.equal(await page.getByRole('button', { name: 'Download diagnostics' }).count(), 0)
+          await click('Disconnect')
+        }
       }
     }
     await click('Close')

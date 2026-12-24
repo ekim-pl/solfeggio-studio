@@ -2,7 +2,7 @@ import { bankFile, parseBank, transferBank } from '../bank'
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cable, Download, Upload, X } from 'lucide-react'
-import { transact, getFrame, selectPair, setFrame, type Pair } from '../link'
+import { requestDiagnostics, transact, getFrame, selectPair, setFrame, type Pair } from '../link'
 import type { Studio } from '../presets'
 
 type Session = { controller: AbortController; pair?: Pair; revision?: number; synced?: string }
@@ -44,7 +44,15 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setError(reason)
   }
 
-  async function bankAction(file?: File) {
+  function download(blob: Blob, name: string) {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+
+  async function deviceAction(action: 'backup' | 'restore' | 'diagnostics', file?: File) {
     const current = session.current
     if (!current?.pair || busy || live) return
     const signal = current.controller.signal
@@ -52,6 +60,16 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setMessage('')
     setError('')
     try {
+      if (action === 'diagnostics') {
+        const report = await requestDiagnostics(current.pair, ++sequence.current & 127, signal)
+        if (signal.aborted) return
+        const json = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+        download(json, 'SOL-1-' + report.build + '-' + report.uptimeMs + '.json')
+        setMessage(
+          `Diagnostics saved. ${report.activeBlocks} blocks, ${report.overBudget} over budget, ${report.xruns} xruns.`,
+        )
+        return
+      }
       if (file && file.size !== 2700) throw Error('Choose a SOL-1 bank backup.')
       const upload = file ? parseBank(new Uint8Array(await file.arrayBuffer())) : undefined
       const result = await transferBank(
@@ -67,15 +85,14 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
           'Bank staged. Within 20 seconds, press SEL then SAVE on the stopped FM-1 to replace all 32 slots. HOME cancels.',
         )
       } else {
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(new Blob([bankFile(result)]))
-        a.download = 'SOL-1-' + new Date().toISOString().slice(0, 10) + '.solbank'
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+        download(
+          new Blob([bankFile(result)]),
+          'SOL-1-' + new Date().toISOString().slice(0, 10) + '.solbank',
+        )
         setMessage('Saved a backup of all 32 user slots.')
       }
     } catch (e) {
-      if (!signal.aborted) setError(e instanceof Error ? e.message : 'Bank transfer failed.')
+      if (!signal.aborted) setError(e instanceof Error ? e.message : 'Device request failed.')
     } finally {
       if (!signal.aborted) setBusy(false)
     }
@@ -282,11 +299,14 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                   {session.current?.revision !== undefined && (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        <button disabled={busy || live} onClick={() => bankAction()}>
+                        <button disabled={busy || live} onClick={() => deviceAction('backup')}>
                           Backup bank
                         </button>
                         <button disabled={busy || live} onClick={() => picker.current?.click()}>
                           Restore bank
+                        </button>
+                        <button disabled={busy || live} onClick={() => deviceAction('diagnostics')}>
+                          Download diagnostics
                         </button>
                         <input
                           type="file"
@@ -297,7 +317,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                           onChange={(event) => {
                             const f = event.target.files?.[0]
                             event.target.value = ''
-                            if (f) void bankAction(f)
+                            if (f) void deviceAction('restore', f)
                           }}
                         />
                       </div>

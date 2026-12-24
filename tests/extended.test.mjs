@@ -149,3 +149,61 @@ test('motion tags round-trip without changing legacy frames or session controls'
   assert.throws(() => makePreset('Bad', { ...s, fx: { ...fx, mode: 'unknown' } }))
   assert.equal(setFrame(s, 1, 1)[83], 2)
 })
+
+import { frame, parseDiagnostics, requestDiagnostics } from '../dist/link.js'
+test('diagnostic report preserves uint32 values and rejects malformed or unrelated frames', () => {
+  const values = [
+    0xfedcba98, 0xb36014, 0xffffffff, 22, 25, 0, 9, 10, 11, 12, 13, 14, 15, 16, 17, 16383,
+  ]
+  const fields = values.flatMap((n) => Array.from({ length: 5 }, (_, i) => (n >>> (7 * i)) & 127))
+  const packet = (data) => Uint8Array.from(frame(6, 7, data, 2))
+  const payload = [1, 59, ...fields]
+  const d = packet(payload)
+  const r = parseDiagnostics(d, 7)
+  assert.equal(r.source, 'target')
+  assert.equal(r.build, 'FEDCBA98')
+  assert.equal(r.jedec, 'B36014')
+  assert.equal(r.uptimeMs, 4294967295)
+  assert.equal(r.peakUs, 2)
+  assert.equal(r.revision, 16383)
+  assert.equal(r.preferencesReadOnly, true)
+  assert.equal(r.usbOut.overruns, 17)
+  assert.equal(r.usbIn.missed, 13)
+  assert.equal(parseDiagnostics(d, 6), null)
+  for (const [index, value] of [
+    [0, 2],
+    [1, 64],
+    [6, 16],
+    [11, 1],
+    [79, 1],
+  ]) {
+    assert.equal(parseDiagnostics(packet(payload.with(index, value)), 7), null)
+  }
+  for (const invalid of [d.slice(0, -1), d.with(91, d[91] ^ 1), d.with(12, 128), d.with(92, 0)])
+    assert.equal(parseDiagnostics(invalid, 7), null)
+})
+test('disconnect cancels diagnostics and clears the MIDI listener', async () => {
+  const controller = new AbortController()
+  let removed = false
+  const input = {
+    addEventListener() {},
+    removeEventListener() {
+      removed = true
+    },
+  }
+  const pending = requestDiagnostics(
+    {
+      input,
+      output: {
+        send(bytes) {
+          assert.deepEqual(bytes, frame(5, 42, [], 2))
+        },
+      },
+    },
+    42,
+    controller.signal,
+  )
+  controller.abort()
+  await assert.rejects(pending, /Disconnected/)
+  assert.equal(removed, true)
+})
