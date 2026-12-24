@@ -1078,3 +1078,19 @@ button:disabled:not(.export fieldset:disabled button) {
     font-size: 13px;
   }
 }
+
+.export-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.export-progress progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: #744bef;
+}
+.export-progress button {
+  text-decoration: underline;
+}

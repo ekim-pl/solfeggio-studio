@@ -52,6 +52,8 @@ Export URLs contain rendering settings. Proxy logs or public caches may retain t
 
 ## GitHub Pages
 
-The [landing page](https://ekim-pl.github.io/solfeggio-studio/) uses the studio's player and AudioWorklet for local single-tone previews. The full mixer and file export run in the Docker application.
+The [landing page](https://ekim-pl.github.io/solfeggio-studio/) links to the [browser edition](https://ekim-pl.github.io/solfeggio-studio/app/). The static deployment includes the single-threaded WebAssembly encoder. Serve the whole directory over HTTPS with the `application/wasm` MIME type. No API, CDN dependency or cross-origin isolation headers are needed.
 
-Run `npm ci` and `npm run build:pages` to build the static site in `dist/pages`. The [Pages workflow](../.github/workflows/pages.yml) publishes that directory on pushes to main. For a fork, select GitHub Actions as the Pages source, update the repository links in `landing/main.tsx` and set the base path in `landing/vite.config.ts` to match the repository name.
+Run `npm ci` and `npm run build:pages` to build both pages in `dist/pages`. Use `npx vite preview --config landing/vite.config.ts` to preview them locally. Run `npx playwright install chromium` and `npm run test:pages` to test the build. Set `PAGES_URL` to the deployed landing page URL to test a live site.
+
+The [Pages workflow](../.github/workflows/pages.yml) builds, tests and publishes on pushes to main. For a fork, select GitHub Actions as the Pages source, update the repository links and adjust the base paths in `landing/vite.config.ts` and the `build:pages` script in `package.json`.

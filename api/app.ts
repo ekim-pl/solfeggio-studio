@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { pipeline } from 'node:stream/promises'
 import { setImmediate } from 'node:timers/promises'
 import { overridesSchema } from '../presets.js'
-import { hasModulation, mixer, type Mix } from '../mix.js'
+import { exportName, mixer, type Mix } from '../mix.js'
 import { promisify } from 'node:util'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -152,10 +152,7 @@ app.on('GET', ['/api/v1/loops/:hz/:file', '/api/v1/mix/:file'], async (c) => {
   try {
     const data = await encode(parsed.data, c.req.raw.signal)
     const { mix, seconds, format, kbps } = parsed.data
-    const tones = frequencies.filter((_, i) => mix.levels[i]).join('-')
-    const custom = Object.keys(mix.overrides ?? {}).length > 0
-    const label = tones + 'Hz' + (hasModulation(mix) ? (custom ? '-mod-mix' : '-mod' + mix.seed) : '')
-    const name = `solfeggio-${label}-${seconds}s${format === 'mp3' ? '-' + kbps + 'kbps' : ''}.${format}`
+    const name = exportName(mix, seconds, format, kbps)
     c.header('Content-Type', media[format])
     c.header('Content-Length', String(data.length))
     c.header('Content-Disposition', `attachment; filename="${name}"`)

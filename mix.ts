@@ -1,4 +1,4 @@
-import { amplitude, frequencies } from './settings.js'
+import { amplitude, frequencies, type Format } from './settings.js'
 
 export type Modulation = {
   depth: number // tenths of a Hz
@@ -15,6 +15,13 @@ export function channelMod(mix: Mix, hz: number): Modulation {
 }
 export function hasModulation(mix: Mix) {
   return frequencies.some((hz, i) => mix.levels[i] > 0 && channelMod(mix, hz).depth > 0)
+}
+
+export function exportName(mix: Mix, seconds: number, format: Format, kbps: number) {
+  const tones = frequencies.filter((_, i) => mix.levels[i]).join('-')
+  const custom = Object.keys(mix.overrides ?? {}).length > 0
+  const label = tones + 'Hz' + (hasModulation(mix) ? (custom ? '-mod-mix' : '-mod' + mix.seed) : '')
+  return `solfeggio-${label}-${seconds}s${format === 'mp3' ? '-' + kbps + 'kbps' : ''}.${format}`
 }
 
 export function mixPath(mix: Mix, seconds: number, format: string, kbps: number) {

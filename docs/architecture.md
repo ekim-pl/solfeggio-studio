@@ -2,7 +2,13 @@
 
 [Back to Solfeggio Studio](../README.md)
 
-## Runtime
+## Browser edition
+
+The Pages build uses the same React interface, presets and AudioWorklet. [A worker](../web/render.worker.ts) runs the shared mixer in one-second blocks and writes a mono PCM16 WAV buffer. It transfers ownership to the browser without copying the entire file. A five-minute WAV takes about 28.8 MB.
+
+For MP3, [the export module](../web/browserExport.ts) loads the single-threaded ffmpeg.wasm core from the same origin. It encodes the WAV into a seekable virtual file with a Xing header. Cancel and completion both release worker resources. The browser can cache the versioned assets. No mix settings or samples are sent to a server.
+
+## Server edition
 
 A single Node.js process serves the built React application and the Hono API from the same origin. Vite mounts the same API during development. Preview runs in the browser. Downloading a loop sends a description of the sound to the server, which renders it on demand.
 

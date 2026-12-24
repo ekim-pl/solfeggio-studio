@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowDown,
+  ArrowRight,
   ArrowUpRight,
   AudioLines,
   Check,
@@ -39,7 +39,7 @@ function Install() {
   }
   return (
     <section className="install" id="install">
-      <h2>Run Solfeggio Studio</h2>
+      <h2>Self-host the server edition</h2>
       <p>With Git and Docker Compose v2 installed, run these commands in your terminal.</p>
       <div className="terminal">
         <div className="row">
@@ -98,12 +98,12 @@ function Landing() {
             Solfeggio <span>Studio</span>
           </h1>
           <p>
-            Explore nine frequencies in your browser. Mix your own loops and export MP3 or WAV with the
-            open-source studio.
+            Mix nine frequencies and export MP3 or WAV loops right in your browser. No installation or
+            account required.
           </p>
           <div className="cta inline">
-            <a className="primary-link inline" href="#install">
-              Get started <ArrowDown size={17} />
+            <a className="primary-link inline" href={import.meta.env.BASE_URL + 'app/'}>
+              Launch Studio <ArrowRight size={17} />
             </a>
             <a className="secondary-link inline" href={repo}>
               View on GitHub <ArrowUpRight size={17} />

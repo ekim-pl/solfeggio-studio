@@ -2,6 +2,8 @@
 
 [Back to Solfeggio Studio](../README.md)
 
+[Launch Studio](https://ekim-pl.github.io/solfeggio-studio/app/) to work locally in your browser. The first MP3 export loads a WebAssembly encoder (about 35 MB before compression). Keep the tab open during export. Choose **Cancel** to stop. If device memory is limited, try a shorter duration or use WAV to skip the encoder.
+
 ## Preview and mix
 
 Press **Play** to start audio. Pause and resume, drag the timeline to seek, or use **Repeat** to switch between continuous playback and one pass. Changing the loop length resets playback to the beginning. Repeat controls the preview only. A download contains one loop of the selected duration.

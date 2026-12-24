@@ -19,7 +19,7 @@ import {
 import '@fontsource-variable/manrope'
 import './styles.css'
 import { frequencies, bitrates, durations, loopPath, sampleRate, type Format } from '../settings'
-import { mixPath, hasModulation, type Mix } from '../mix'
+import { exportName, mixPath, hasModulation, type Mix } from '../mix'
 import { audioMix, initialStudio, type Studio, type Control } from '../presets'
 import { Presets } from './Presets'
 import { Player } from './Player'
@@ -69,6 +69,15 @@ function Help() {
             precise looping, as some players add a gap between MP3 repeats. Both formats use 48 kHz mono
             audio.
           </p>
+          {browserEdition && (
+            <p>
+              Exports run on this device. The first MP3 download loads the{' '}
+              <a className="underline" href="https://github.com/ekim-pl/solfeggio-studio#licensing">
+                FFmpeg WebAssembly encoder
+              </a>
+              . WAV works without it.
+            </p>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -232,9 +241,13 @@ function fill(level: number) {
   return { '--fill': level + '%' } as CSSProperties
 }
 
+const browserEdition = import.meta.env.MODE === 'pages'
+
 function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; patch: Patch }) {
   const { seconds, format, kbps } = settings
-  const [busy, setBusy] = useState(false)
+  const [job, setJob] = useState<AbortController>()
+  const busy = !!job
+  const [progress, setProgress] = useState({ label: 'Preparing', percent: 0 })
   const [error, setError] = useState('')
   const bytes = seconds * (format === 'mp3' ? kbps * 125 : sampleRate * 2)
   const size =
@@ -242,37 +255,54 @@ function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; pat
       ? Math.round(bytes / 1000) + ' KB'
       : (bytes / 1000000).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MB'
   async function download() {
-    setBusy(true)
+    const controller = new AbortController()
+    setJob(controller)
+    setProgress({ label: 'Preparing', percent: 0 })
     setError('')
     try {
       const active = frequencies.filter((_, i) => mix.levels[i] > 0)
-      const single = active.length === 1 && mix.levels.includes(100) && !hasModulation(mix)
-      const result = await fetch(
-        single ? loopPath(active[0], seconds, format, kbps) : mixPath(mix, seconds, format, kbps),
-        {
-          signal: AbortSignal.timeout(60000),
-        },
-      )
-      if (!result.ok) {
-        const { error } = await result.json()
-        setError(error || 'Could not download the file.')
-        return
+      let filename = exportName(mix, seconds, format, kbps)
+      let blob: Blob
+      if (import.meta.env.MODE === 'pages') {
+        const { browserExport } = await import('./browserExport')
+        blob = await browserExport(mix, seconds, format, kbps, controller.signal, (label, percent) =>
+          setProgress({ label, percent: Math.floor(percent) }),
+        )
+      } else {
+        const single = active.length === 1 && mix.levels.includes(100) && !hasModulation(mix)
+        const result = await fetch(
+          single ? loopPath(active[0], seconds, format, kbps) : mixPath(mix, seconds, format, kbps),
+          {
+            signal: AbortSignal.timeout(60000),
+          },
+        )
+        if (!result.ok) {
+          const { error } = await result.json()
+          setError(error || 'Could not download the file.')
+          return
+        }
+        blob = await result.blob()
+        filename =
+          result.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? filename
       }
-      const blob = await result.blob()
+      controller.signal.throwIfAborted()
       if (!blob.type.startsWith('audio/') || !blob.size) throw Error()
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download =
-        result.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ??
-        `solfeggio-${active.join('-')}Hz-${seconds}s.${format}`
+      a.download = filename
       document.body.append(a)
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
     } catch {
-      setError('Download failed. Please try again.')
+      if (!controller.signal.aborted)
+        setError(
+          browserEdition
+            ? 'Local export failed. Try a shorter loop or WAV.'
+            : 'Download failed. Please try again.',
+        )
     } finally {
-      setBusy(false)
+      setJob(undefined)
     }
   }
   return (
@@ -329,7 +359,7 @@ function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; pat
           {busy ? (
             <>
               <LoaderCircle className="animate-spin" size={19} />
-              Preparing…
+              {browserEdition ? progress.label + '…' : 'Preparing…'}
             </>
           ) : (
             <>
@@ -340,6 +370,13 @@ function ExportPanel({ mix, settings, patch }: { mix: Mix; settings: Studio; pat
           )}
         </button>
       </fieldset>
+      {browserEdition && job && (
+        <div className="export-progress">
+          <progress aria-label="Export progress" max="100" value={progress.percent} />
+          <span>{progress.percent}%</span>
+          <button onClick={() => job.abort()}>Cancel</button>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
     </section>
   )
@@ -375,7 +412,7 @@ function App() {
       <header>
         <div className="wrap flex items-center justify-between">
           <div className="brand flex items-center">
-            <img width="37" height="37" src="/mark.svg" alt="" />
+            <img width="37" height="37" src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
             Solfeggio<h1>Loop generator</h1>
           </div>
           <div className="actions flex items-center">

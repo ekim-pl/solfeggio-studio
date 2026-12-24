@@ -1,14 +1,16 @@
 # Solfeggio Studio
 
-[Try the interactive frequency preview](https://ekim-pl.github.io/solfeggio-studio/)
+[**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
 Mix up to nine sine tones in your browser, preview a repeating loop, and download it as MP3 or WAV. Each tone can stay at a fixed frequency or follow its own repeatable pitch modulation pattern.
 
-Solfeggio Studio runs in one Docker container. The browser handles live playback and stores presets locally. The Node.js server renders exports with FFmpeg. No account, external API, database or cloud provider is required.
+The browser edition runs entirely on your device. It stores presets locally, writes WAV directly and loads the MP3 encoder on demand. No account or installation is required.
+
+For a REST API or native FFmpeg encoding, run the server edition in one Docker container. Both editions share the same mixer and JSON presets.
 
 ![Solfeggio Studio showing the waveform, frequency mixer, pitch controls and export settings](docs/images/studio.png)
 
-## Run locally
+## Run the server edition locally
 
 From the repository root, start the application with Docker Compose v2.
 
@@ -58,3 +60,5 @@ Open the local URL printed by Vite. Its development server also handles API call
 ## Licensing
 
 The project source is released under the [MIT License](LICENSE). Vite generates notices for bundled frontend dependencies in `dist/client/third-party-licenses.md` during the production build.
+
+The browser edition uses the MIT-licensed ffmpeg.wasm wrapper and the unmodified single-threaded `@ffmpeg/core` 0.13.0 package ([GPL-2.0-or-later](docs/GPL-2.0.txt)). See the [upstream source and build scripts](https://github.com/ffmpegwasm/ffmpeg.wasm) and [browser dependency notices](https://ekim-pl.github.io/solfeggio-studio/app/third-party-licenses.md).
