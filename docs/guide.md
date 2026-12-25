@@ -13,6 +13,12 @@
 
 Clearing site data or running low on storage can remove cached files. Reconnect and check the offline status in the app. Keep JSON backups of your presets. The self-hosted server edition requires access to its server.
 
+## Stereo loops and complete projects
+
+Turn on **Stereo effects** to adjust pan, motion and ambience. Playback restarts when the stereo mix changes. Seeking is available in the mono player. Both WAV and MP3 preserve the selected channel count. The stereo renderer blends the loop boundary over 20 ms.
+
+For sequenced soundscapes open [Projects and SOL-1 Studio Link](sol-1.md). Project WAV rendering uses its own transport and 44.1 kHz engine. The main loop export runs at 48 kHz.
+
 ## Preview and mix
 
 Press **Play** to start audio. Pause and resume, drag the timeline to seek, or use **Repeat** to switch between continuous playback and one pass. Changing the loop length resets playback to the beginning. Repeat controls the preview only. A download contains one loop of the selected duration.
@@ -59,3 +65,22 @@ Presets live in browser storage for the current origin. Different protocols, hos
 | A repeated MP3 has a gap | Try WAV or a player that honors MP3 encoder delay and padding. |
 | The server is busy | Wait a few seconds. Each server process can run two encoders at a time. |
 | A preset is missing | Return to the original browser and address, or import a JSON backup. |
+
+## Motion modes and the FM-1
+
+Enable Stereo effects in the full app. Classic retains the earlier level
+modulation. Drone holds pitch and pan steady, preserving the pitch dials.
+Evolve moves level and pan on a repeating curve. Random uses independent
+targets for each tone. Set the shared Seed or an individual Seed under Pitch
+modulation to reproduce the movement, even with pitch modulation turned off.
+
+Motion sets the amount and Speed changes the time between targets. Choosing
+Evolve or Random from zero motion sets it to 45. You can then turn it down to
+zero. A hard-left or hard-right tone stays pinned, so center it to hear travel.
+Save a JSON preset to keep these settings. With Link enabled, both directions
+carry the profile. Use matching firmware and Studio versions for new modes.
+On the FM-1 use ARP and K1 to change mode. Studio remains optional.
+
+Each Studio instance keeps its own unsaved edit. If another editor or the panel
+changes the scene first, Live Sync stops on a conflicting write. Save your mix
+locally, reconnect, then read the current scene or explicitly send your version.

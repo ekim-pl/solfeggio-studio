@@ -20,7 +20,7 @@ try {
   })
   page.on('request', (r) => {
     if (r.url().includes('/api/')) errors.push(r.url())
-    if (r.url().endsWith('.wasm')) wasm = true
+    if (r.url().includes('ffmpeg-core') && r.url().endsWith('.wasm')) wasm = true
   })
   page.setDefaultTimeout(45000)
   await page.goto(process.env.PAGES_URL || server.resolvedUrls.local[0])
@@ -45,7 +45,7 @@ try {
   await click('Pause')
   await click('Mix')
   await click('285 Hz')
-  await page.getByRole('switch').click()
+  await page.locator('#modulation').getByRole('switch').click()
   await click('10 s')
   for (const format of ['wav', 'mp3']) {
     if (format === 'mp3') {
@@ -61,7 +61,7 @@ try {
       await page.getByText('Ready offline · WAV and MP3').waitFor()
       await click('Presets')
       await click('Load Offline test')
-      assert.equal(await page.getByRole('switch').getAttribute('aria-checked'), 'true')
+      assert.equal(await page.locator('#modulation').getByRole('switch').getAttribute('aria-checked'), 'true')
     }
     await page.getByLabel('Format').selectOption(format)
     const [download] = await Promise.all([
@@ -92,6 +92,15 @@ try {
     assert(decoded[2])
     console.log(download.suggestedFilename(), file.length, decoded)
   }
+  await page.getByRole('switch', { name: 'Stereo effects' }).click()
+  await page.getByLabel('Format').selectOption('wav')
+  const [stereo] = await Promise.all([page.waitForEvent('download'), page.locator('.download').click()])
+  const wav = await readFile(await stereo.path())
+  assert.equal(wav.readUInt16LE(22), 2)
+  assert.equal(wav.length, 1920044)
+  assert(wav.subarray(44).some(Boolean))
+  await page.getByRole('switch', { name: 'Stereo effects' }).click()
+  await page.getByLabel('Format').selectOption('mp3')
   await click('5 min')
   await page.locator('.download').click()
   await click('Cancel')

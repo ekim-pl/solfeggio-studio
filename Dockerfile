@@ -13,6 +13,7 @@ WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/public/sol.wasm ./public/sol.wasm
 COPY tests/ ./tests/
 ENV NODE_ENV=production PORT=8080
 USER node

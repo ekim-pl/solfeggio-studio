@@ -1,3 +1,7 @@
+import { effectsSchema } from '../effects.js'
+import { stereo, stereoLoop } from '../renderer.js'
+import { renderRecord } from '../record.js'
+let wasm: Promise<WebAssembly.Module> | undefined
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { execFile } from 'node:child_process'
@@ -19,6 +23,18 @@ const allowed = (values: readonly number[]) =>
     .transform(Number)
 const options = z.object({
   mix: z.object({
+    fx: z
+      .string()
+      .max(512)
+      .transform((raw): unknown => {
+        try {
+          return JSON.parse(raw)
+        } catch {
+          return null
+        }
+      })
+      .pipe(effectsSchema)
+      .optional(),
     overrides: z
       .string()
       .max(1024)
@@ -64,11 +80,18 @@ type Options = z.output<typeof options>
 
 async function* pcm(mix: Mix, seconds: number, signal: AbortSignal) {
   const render = mixer(mix, seconds, sampleRate)
+  if (mix.fx && !wasm)
+    wasm = readFile('public/sol.wasm').then((bytes) => WebAssembly.compile(new Uint8Array(bytes)))
   const total = seconds * sampleRate
+  const next = mix.fx
+    ? stereoLoop(stereo(await wasm!, renderRecord(mix, seconds), sampleRate), total, sampleRate)
+    : null
   for (let offset = 0; offset < total; offset += 16384) {
     signal.throwIfAborted()
-    const block = new Float32Array(Math.min(16384, total - offset))
-    render(block, offset)
+    const frames = Math.min(16384, total - offset)
+    const block = new Float32Array(frames * (next ? 2 : 1))
+    if (next) next(block, offset)
+    else render(block, offset)
     yield Buffer.from(block.buffer)
     await setImmediate()
   }
@@ -93,11 +116,11 @@ async function encode({ mix, seconds, format, kbps }: Options, signal: AbortSign
         '-ar',
         String(sampleRate),
         '-ac',
-        '1',
+        mix.fx ? '2' : '1',
         '-i',
         'pipe:0',
         '-ac',
-        '1',
+        mix.fx ? '2' : '1',
         ...codec,
         file,
       ],
@@ -111,10 +134,11 @@ async function encode({ mix, seconds, format, kbps }: Options, signal: AbortSign
       await Promise.allSettled([task, input])
       throw error
     }
-    // Bound by the preset list (at most 28.8 MB). Finalize Xing before serving.
+    // Bound by the preset list (at most 57.6 MB). Finalize Xing before serving.
     const bytes = await readFile(file, { signal })
-    const expected = seconds * (format === 'wav' ? sampleRate * 2 : kbps * 125)
-    if (bytes.length < expected || bytes.length > expected + 8192) throw Error('Invalid export size')
+    const expected = seconds * (format === 'wav' ? sampleRate * (mix.fx ? 4 : 2) : kbps * 125)
+    if (bytes.length < expected || bytes.length > expected + 8192)
+      throw Error('Invalid export size')
     return bytes
   } finally {
     await rm(dir, { recursive: true, force: true })
@@ -143,7 +167,8 @@ app.on('GET', ['/api/v1/loops/:hz/:file', '/api/v1/mix/:file'], async (c) => {
     kbps: c.req.query('kbps') ?? '128',
   })
   c.header('Cache-Control', 'no-store')
-  if (!parsed.success || extra !== undefined) return c.json({ error: 'Invalid export settings.' }, 400)
+  if (!parsed.success || extra !== undefined)
+    return c.json({ error: 'Invalid export settings.' }, 400)
   if (active >= 2) {
     c.header('Retry-After', '3')
     return c.json({ error: 'Both encoders are busy. Try again in a few seconds.' }, 429)

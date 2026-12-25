@@ -98,8 +98,8 @@ function Landing() {
             Solfeggio <span>Studio</span>
           </h1>
           <p>
-            Mix nine frequencies and export MP3 or WAV loops right in your browser. Install the app for
-            offline use or start without an account.
+            Layer nine tones, shape their movement in stereo and export a WAV or MP3 loop.
+            Work offline or connect an FM-1 running SOL-1.
           </p>
           <div className="cta inline">
             <a className="primary-link inline" href={import.meta.env.BASE_URL + 'app/'}>
@@ -146,7 +146,7 @@ function Landing() {
               Export a loop
             </h3>
             <p>
-              Choose 10 seconds to 5 minutes of 48 kHz mono audio. Download a compact MP3 or a lossless
+              Choose 10 seconds to 5 minutes of mono or stereo audio at 48 kHz. Download a compact MP3 or a lossless
               WAV for editing.
             </p>
             <a className="text-link" href={docs + 'guide.md'}>
@@ -160,6 +160,20 @@ function Landing() {
             height="1172"
             alt="Studio mixer with per-tone levels and custom pitch modulation"
           />
+        </section>
+        <section className="instruments" aria-label="Project tools">
+          <article>
+            <h2>Arrange a soundscape</h2>
+            <p>Layer cabin ambience, automate a mix and build a rhythm. Open the example project
+              in Studio to hear the sequence and render a WAV without any hardware.</p>
+            <a className="text-link" href={docs + 'sol-1.md'}>Explore the project editor <ArrowUpRight size={16} /></a>
+          </article>
+          <article>
+            <h2>Play on the FM-1</h2>
+            <p>SOL-1 runs on the instrument itself. Use USB MIDI to move scenes between
+              Studio and the panel, back up your bank or inspect a session report.</p>
+            <a className="text-link" href="https://ekim-pl.github.io/solfeggio-fm1/">Discover SOL-1 <ArrowUpRight size={16} /></a>
+          </article>
         </section>
         <Install />
       </main>

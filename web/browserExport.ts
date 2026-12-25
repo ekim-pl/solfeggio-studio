@@ -17,7 +17,7 @@ async function render(
     return await new Promise<ArrayBuffer>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true })
       worker.onerror = () => reject(new Error('Rendering failed'))
-      worker.onmessage = ({ data }) => (typeof data === 'number' ? progress(data) : resolve(data))
+      worker.onmessage = ({ data }) => (typeof data === 'number' ? progress(data) : data instanceof ArrayBuffer ? resolve(data) : reject(Error('Rendering failed')))
       worker.postMessage({ mix, seconds })
     })
   } finally {

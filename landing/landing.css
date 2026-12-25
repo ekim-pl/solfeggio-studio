@@ -246,3 +246,19 @@
     padding: 14px;
   }
 }
+.instruments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  margin-bottom: 56px;
+}
+.instruments article {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 20px;
+  background: var(--soft);
+}
+.instruments h2 { font-size: clamp(23px, 2.4vw, 30px); }
+.instruments p { margin: 0 0 22px; }
+.instruments a { margin-top: auto; }

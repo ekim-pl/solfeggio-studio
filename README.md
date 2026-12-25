@@ -2,7 +2,9 @@
 
 [**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
-Mix up to nine sine tones in your browser, preview a repeating loop, and download it as MP3 or WAV. Each tone can stay at a fixed frequency or follow its own repeatable pitch modulation pattern.
+Build a loop from nine sine tones, shape its stereo field and download a WAV or MP3. Choose a fixed pitch or give each layer its own repeatable motion. Open a complete soundscape in the project editor to add automation, drums and effects.
+
+**Start here** · [First loop](#make-a-loop) · [Offline setup](#use-studio-offline) · [Projects and USB MIDI](docs/sol-1.md) · [SOL-1 firmware](https://github.com/ekim-pl/solfeggio-fm1)
 
 The browser edition runs entirely on your device. It stores presets locally, writes WAV directly and loads the MP3 encoder on demand. No account or installation is required.
 
@@ -40,7 +42,13 @@ To stop the application, run `docker compose down`. To start it again without re
 | Modulation | Off or ±0.1–10 Hz, four rates, seeds 1–9999 |
 | MP3 | 128, 192 or 320 kbps |
 | WAV | 16-bit PCM |
-| Export sample rate | 48 kHz, mono |
+| Export sample rate | 48 kHz, mono (v1) or stereo (v2) |
+
+## Stereo and projects
+
+Enable **Stereo effects** to place each tone in the mix, move it over time and add noise, delay or reverb. The browser and server use the same bundled WebAssembly engine for stereo loops. A checkout of the private Core repository is only needed to rebuild that module.
+
+Open **SOL-1 → Projects · SLP1 → Open example** to explore the project editor without connecting an instrument. The project has its own mix and WAV renderer. For a hardware session, see the [connection and backup guide](docs/sol-1.md).
 
 ## Documentation
 

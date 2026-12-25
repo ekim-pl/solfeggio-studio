@@ -1,3 +1,4 @@
+import { stereo } from '../renderer'
 import { mixer, type Mix } from '../mix'
 
 declare const sampleRate: number
@@ -6,10 +7,42 @@ declare class AudioWorkletProcessor {
 }
 declare function registerProcessor(name: string, processor: typeof AudioWorkletProcessor): void
 
-type Change = { mix: Mix; seconds: number; seek?: number }
+type Change = {
+  mix: Mix
+  seconds: number
+  seek?: number
+  wasm?: WebAssembly.Module
+  record?: Uint8Array
+}
 
-function source({ mix, seconds }: Change, frame: number) {
-  return { render: mixer(mix, seconds, sampleRate), frame, length: seconds * sampleRate }
+function source({ mix, seconds, wasm, record }: Change, frame: number) {
+  const length = seconds * sampleRate
+  if (wasm && record) {
+    const next = stereo(wasm, record, sampleRate)
+    return {
+      frame: 0,
+      length,
+      render: (left: Float32Array, right: Float32Array, _start: number) => {
+        for (let offset = 0; offset < left.length; offset += 256) {
+          const n = Math.min(256, left.length - offset)
+          const block = next(n)
+          for (let i = 0; i < n; i++) {
+            left[offset + i] = block[i * 2]
+            right[offset + i] = block[i * 2 + 1]
+          }
+        }
+      },
+    }
+  }
+  const mono = mixer(mix, seconds, sampleRate)
+  return {
+    frame,
+    length,
+    render: (left: Float32Array, right: Float32Array, start: number) => {
+      mono(left, start)
+      right.set(left)
+    },
+  }
 }
 
 class Preview extends AudioWorkletProcessor {
@@ -19,6 +52,7 @@ class Preview extends AudioWorkletProcessor {
   fade = 0
   fadeFrames = Math.round(sampleRate * 0.02)
   scratch = new Float32Array(128)
+  scratchR = new Float32Array(128)
   repeat = true
   stopping = false
   lastReport = 0
@@ -34,7 +68,7 @@ class Preview extends AudioWorkletProcessor {
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]) {
-    const out = outputs[0][0]
+    const [out, right] = outputs[0]
     if (this.pending && this.fade === 0) {
       this.previous = this.current
       const { seek, seconds } = this.pending
@@ -50,12 +84,14 @@ class Preview extends AudioWorkletProcessor {
     }
     const now = this.current
     if (!now) return !this.stopping
-    now.render(out, now.frame)
+    now.render(out, right, now.frame)
     if (this.fade) {
       if (this.scratch.length !== out.length) this.scratch = new Float32Array(out.length)
-      this.previous?.render(this.scratch, this.previous.frame)
+      if (this.scratchR.length !== out.length) this.scratchR = new Float32Array(out.length)
+      this.previous?.render(this.scratch, this.scratchR, this.previous.frame)
       for (let i = 0; i < out.length && this.fade; i++) {
         const w = this.fade-- / this.fadeFrames
+        right[i] = right[i] * (1 - w) + (this.previous ? this.scratchR[i] * w : 0)
         out[i] = out[i] * (1 - w) + (this.previous ? this.scratch[i] * w : 0)
       }
       if (this.previous) this.previous.frame += out.length
@@ -63,7 +99,9 @@ class Preview extends AudioWorkletProcessor {
     }
     if (!this.repeat) {
       for (let i = 0; i < out.length; i++) {
-        out[i] *= Math.min(1, Math.max(0, (now.length - now.frame - i) / this.fadeFrames))
+        const endGain = Math.min(1, Math.max(0, (now.length - now.frame - i) / this.fadeFrames))
+        out[i] *= endGain
+        right[i] *= endGain
       }
     }
     now.frame += out.length
