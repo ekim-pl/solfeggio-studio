@@ -21,6 +21,8 @@ Use a browser with Web MIDI and SysEx support on HTTPS or localhost. Stop playba
 
 ## Check the FM-1 audio output
 
+The output snapshot is available with SOL-1 0.3.4-dev. It reports the instrument's last response. Refresh after changing a setting or switching speakers. Bluetooth pairs directly with the FM-1. Preview and exports in Studio continue to use your browser's audio settings.
+
 1. Tap **GLO** on the FM-1 to enable Link. In Studio open **SOL-1 → Connect** and leave Live Sync off.
 2. Under **FM-1 output** choose **Refresh status**. This sends one read-only USB MIDI request. The snapshot shows the audio route, playback, Bluetooth connection, auto-connect setting, Big Screen access and DASH permission. It never includes speaker names, addresses or pairing keys.
 3. For Bluetooth setup, stop playback, lower MASTER and hold **GLO** for 0.6 seconds on the FM-1. Set the headphones or speaker to pairing mode. Turn **K2** right to scan, browse with **SELECT** and press **SEL** to pair. Turn **K3** left to use local audio or right for Bluetooth. A connected device can stay paired while the FM-1 plays locally. **K4** changes auto-connect. Press **SAVE** on the stopped FM-1 to keep that preference.

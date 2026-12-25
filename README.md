@@ -2,7 +2,7 @@
 
 [**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
-Build a loop from nine sine tones, shape its stereo field and download a WAV or MP3. Choose a fixed pitch or give each layer its own repeatable motion. Open a complete soundscape in the project editor to add automation, drums and effects.
+Mix nine tones in your browser and export a WAV or MP3. Use the project editor to add a weather bed, program drum patterns or automate a scene. Connect an M-VAVE FM-1 over USB MIDI to move a project to the instrument and check where its audio is playing.
 
 **Start here** · [First loop](#make-a-loop) · [Offline setup](#use-studio-offline) · [Projects and USB MIDI](docs/sol-1.md) · [SOL-1 firmware](https://github.com/ekim-pl/solfeggio-fm1)
 
@@ -49,6 +49,12 @@ To stop the application, run `docker compose down`. To start it again without re
 Enable **Stereo effects** to place each tone in the mix, move it over time and add noise, delay or reverb. The browser and server use the same bundled WebAssembly engine for stereo loops. A checkout of the private Core repository is only needed to rebuild that module.
 
 Open **SOL-1 → Projects · SLP1 → Open example** to explore the project editor without connecting an instrument. The project has its own mix and WAV renderer. For a hardware session, see the [connection and backup guide](docs/sol-1.md).
+
+## Monitor SOL-1 on the FM-1
+
+On firmware **0.3.4-dev**, tap **GLO** to allow Studio Link. In a Web MIDI browser choose **SOL-1 → Connect** and grant SysEx access. With Live Sync off, select **FM-1 output → Refresh status**. The snapshot reports playback, the local or Bluetooth route, connection status, auto-connect, VIEW and DASH.
+
+For Bluetooth headphones or a speaker, stop playback, lower MASTER and hold **GLO** on the instrument for 0.6 seconds. Turn **K2** right to scan, turn **SELECT** to browse, then press **SEL** to pair. The FM-1 sends the audio directly to the speaker. Studio reads status over USB and leaves pairing on the panel. [Read the full connection guide](docs/sol-1.md#check-the-fm-1-audio-output).
 
 ## Documentation
 

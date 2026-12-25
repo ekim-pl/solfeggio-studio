@@ -169,9 +169,10 @@ function Landing() {
             <a className="text-link" href={docs + 'sol-1.md'}>Explore the project editor <ArrowUpRight size={16} /></a>
           </article>
           <article>
-            <h2>Play on the FM-1</h2>
-            <p>SOL-1 runs on the instrument itself. Use USB MIDI to move scenes between
-              Studio and the panel, back up your bank or inspect a session report.</p>
+            <h2>Listen on the FM-1</h2>
+            <p>Send your scene over USB MIDI. Pair headphones on the instrument, then use
+              Studio Link to check whether SOL-1 is playing locally or over Bluetooth.</p>
+            <p><a className="text-link" href={docs + 'sol-1.md#check-the-fm-1-audio-output'}>Check the audio output <ArrowUpRight size={16} /></a></p>
             <a className="text-link" href="https://ekim-pl.github.io/solfeggio-fm1/">Discover SOL-1 <ArrowUpRight size={16} /></a>
           </article>
         </section>
