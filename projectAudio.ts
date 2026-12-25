@@ -6,6 +6,7 @@ type Engine = {
   project_input(): number
   project_start(): number
   project_seal(): number
+  project_lock(i: number, mode: number): void
   project_render(n: number): number
   project_note(index: number, on: number): void
 }
@@ -17,6 +18,11 @@ export function projectEngine(module: WebAssembly.Module, data: Uint8Array) {
   record.set(data)
   if (!x.project_seal()) throw Error('Invalid project parameters.')
   return {
+    lock(i: number, mode: number) {
+      x.project_lock(i, mode)
+      if (!x.project_seal()) throw Error("Invalid lock")
+      return record.slice()
+    },
     edit(change: (b: Uint8Array, v: DataView) => void) {
       change(record, new DataView(record.buffer, record.byteOffset, record.length))
       if (!x.project_seal()) throw Error('Check project limits and FX budget.')

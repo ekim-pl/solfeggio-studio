@@ -32,6 +32,7 @@ export function Projects({pair,signal,disabled,busy}:Props) {
   const [status,say]=useState('')
   const [url,setUrl]=useState('')
   const [seconds,duration]=useState(15)
+  const [channel,setChannel]=useState(4)
   const [lane,track]=useState(0),[step,cursor]=useState(1),[drum,pad]=useState(0)
   const [bus,route]=useState(0),[slot,insert]=useState(0),[variant,select]=useState(0)
   const worker=useRef<Worker | undefined>(undefined)
@@ -84,10 +85,13 @@ export function Projects({pair,signal,disabled,busy}:Props) {
     const update=(x:number)=>edit((a,d)=>{if(word)d.setInt32(at,x,true);else a[at]=x})
     return <label key={label}>{label}{options?
       <select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select>:
-      <input type="number" min={min} max={max} value={value} onChange={e=>{
-        const x=e.target.valueAsNumber
-        if(Number.isInteger(x)&&x>=min&&x<=max)update(x)
-      }}/> }</label>
+      <input type="number" key={at+'-'+value} min={min} max={max} defaultValue={value}
+        onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
+        onBlur={e=>{
+          const x=e.target.valueAsNumber
+          e.target.value=String(value)
+          if(Number.isInteger(x)&&x>=min&&x<=max&&x!==value)update(x)
+        }}/> }</label>
   }
   function choice(label:string,options:readonly string[],value:number,update:(i:number)=>void){
     return <label>{label}<select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
@@ -119,7 +123,15 @@ export function Projects({pair,signal,disabled,busy}:Props) {
         {field('Tempo',36,30,240,true)}
         {field('Mode',16,0,3,true,modes)}
         {section==='Mix' && <>
-          {tones.map((hz,i)=>field(hz+' Hz',85+i*6))}
+          {choice('Tone',tones.map(h=>h+' Hz'),channel,setChannel)}
+          {field('Enabled',84+channel*6,0,1)}
+          {field('Tone level',85+channel*6)}
+          {field('Depth',86+channel*6)}
+          {field('Step',87+channel*6,0,3)}
+          {field('Pan',140+channel)}
+          {field('Motion',149)}{field('Speed',150)}
+          {field('Noise',151)}{field('Color',152)}{field('Delay',153)}
+          {field('Feedback',154)}{field('Reverb',155)}{field('Decay',156)}
           {moodLanes.slice(0,8).map((t,i)=>field(t,164+i))}
           {field('Solfeggio',356,0,100,true)}
           {[0,1].map(i=>field('Source '+(i+1),172+i,0,11,false,soundscapeSources.map(x=>x.id)))}
@@ -127,7 +139,12 @@ export function Projects({pair,signal,disabled,busy}:Props) {
         </>}
         {section==='Mood' && <>
           {['Mood','Energy','Density','Evolution'].map((t,i)=>field(t,180+i))}
-          {moodLanes.map((t,i)=>field(t,184+i,0,2,false,moodLocks))}
+          {moodLanes.map((t,i)=><div key={t}>{choice(t,moodLocks,b[184+i],mode=>{
+            if(module) {
+              worker.current?.terminate(); setUrl('')
+              setRecord(projectEngine(module,record).lock(i,mode))
+            }
+          })}</div>)}
         </>}
         {section==='Keys' && <>
           {choice('Scale',['SOL-9','SOL-6'],b[48]===9?0:1,i=>edit(a=>{a[48]=i?6:9}))}
