@@ -4,7 +4,9 @@
 
 ## Browser edition
 
-The Pages build uses the same React interface, presets and AudioWorklet. [A worker](../web/render.worker.ts) runs the shared mixer in one-second blocks and writes a mono PCM16 WAV buffer. It transfers ownership to the browser without copying the entire file. A five-minute WAV takes about 28.8 MB.
+The Pages build uses the same React interface, presets and AudioWorklet. [A worker](../web/render.worker.ts) runs the shared mixer in one-second blocks and writes mono or interleaved stereo PCM16 into a WAV buffer. It transfers ownership to the browser without copying the entire file. A five-minute WAV takes about 28.8 MB for mono and 57.6 MB for stereo.
+
+The app shell includes the small SOL-1 renderer and example project. Only the MP3 encoder is deferred. Stereo preview and export instantiate the bundled module through [renderer.ts](../renderer.ts). Each stream has its own state. The browser worker and API share a 20 ms boundary blend for stereo loops. The [project editor](sol-1.md) uses a separate 44.1 kHz rendering path for SLP1 files.
 
 For MP3, [the export module](../web/browserExport.ts) loads the single-threaded ffmpeg.wasm core from the same origin. It encodes the WAV into a seekable virtual file with a Xing header. Cancel and completion both release worker resources. The browser can cache the versioned assets. No mix settings or samples are sent to a server.
 
@@ -19,7 +21,7 @@ flowchart LR
   UI -->|Mix and duration| Preview[AudioWorklet]
   Preview --> Speakers
   UI -->|GET with render parameters| API[Hono and Zod]
-  API --> PCM[TypeScript mixer]
+  API --> PCM[TypeScript mono or WASM stereo]
   PCM -->|Float32 PCM| Encoder[FFmpeg]
   Encoder --> Temp[(Temporary MP3 or WAV)]
   Temp -->|Attachment| UI
@@ -39,9 +41,9 @@ flowchart LR
 
 A version 1 preset holds a name and a complete editable `Studio` object. It preserves muted channels, channel ordering and the position of disabled depth sliders. The browser validates imported files against `presetSchema`.
 
-`audioMix` maps the active tones to a fixed nine-element array. Each number is a percentage. Solo sets its one active channel to 100. Inactive channels receive zero. Disabled controls become zero depth, while enabled overrides take precedence over shared controls. A single full-level, fixed tone can use the shorter [loop endpoint](api.md).
+`audioMix` maps the active tones to a fixed nine-element array. Each number is a percentage. Solo sets its one active channel to 100. Inactive channels receive zero. Disabled controls become zero depth, while enabled overrides take precedence over shared controls. A single full-level, fixed tone without stereo effects can use the shorter [loop endpoint](api.md).
 
-The mixer skips silent channels. Each channel at 100% has a nominal peak amplitude of 0.125. When levels total more than 600%, proportional scaling keeps the sum of peak amplitudes at or below 0.75. This preserves relative levels without clipping. Preview volume is applied separately.
+The mono mixer skips silent channels. Each channel at 100% has a nominal peak amplitude of 0.125. When levels total more than 600%, proportional scaling keeps the sum of peak amplitudes at or below 0.75. This preserves relative levels without clipping. Preview volume is applied separately.
 
 ## Why the signal repeats
 
@@ -54,7 +56,7 @@ The browser uses the audio device's sample rate. The AudioWorklet crossfades cha
 ## Encoding and verification
 
 1. Hono validates [request parameters](api.md) before allocating one of two encoder slots.
-2. Node renders blocks of up to 16,384 samples at 48 kHz and pipes mono float PCM to FFmpeg with backpressure.
+2. Node renders blocks of up to 16,384 frames at 48 kHz and pipes mono or interleaved stereo float PCM to FFmpeg with backpressure.
 3. FFmpeg encodes 16-bit PCM WAV or constant-bitrate MP3 using libmp3lame. Each task writes to a unique temporary directory.
 4. The server waits for FFmpeg, reads the finished file, checks its size and removes the directory in a cleanup block. It returns the file as an attachment. The browser creates a temporary download URL and revokes it after use.
 

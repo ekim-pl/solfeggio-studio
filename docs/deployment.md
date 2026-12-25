@@ -41,7 +41,7 @@ The same image can run on a Linux container platform with a writable temporary d
 
 - Each process allows two concurrent encoders. Excess requests return HTTP 429 with a three-second retry interval. This limit is local to the process.
 - FFmpeg has a 45-second timeout. The browser allows 60 seconds for an export request. Allow sufficient time for the request and download at your proxy.
-- A five-minute mono WAV occupies about 28.8 MB. Completed files are read into memory. Budget for concurrent files, FFmpeg processes, Node.js and responses in transit. Compose mounts a 96 MiB temporary filesystem and makes the rest of the container read-only.
+- A five-minute WAV occupies about 28.8 MB in mono or 57.6 MB in stereo. Completed files are read into memory. Budget for concurrent files, FFmpeg processes, Node.js and responses in transit. Compose mounts a 96 MiB temporary filesystem and makes the rest of the container read-only. For two concurrent five-minute stereo WAV exports, increase the temporary filesystem to at least 128 MiB before starting the container.
 - The health check probes `/healthz`. For an end-to-end check, download a short file using the [API examples](api.md) and inspect it with ffprobe.
 
 ## Remote access
