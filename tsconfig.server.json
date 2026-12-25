@@ -6,5 +6,5 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["api", "settings.ts", "link.ts", "bank.ts", "cabin.ts"]
+  "include": ["api", "settings.ts", "link.ts", "bank.ts", "cabin.ts", "timeline.ts"]
 }
