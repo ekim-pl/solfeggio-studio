@@ -19,8 +19,14 @@
 
 Use a browser with Web MIDI and SysEx support on HTTPS or localhost. Stop playback on the instrument, enable **GLO**, connect and leave Live Sync off. Back up your local work first. Choose **Read project** to establish the current device revision. Edit the retrieved project and choose **Send project to RAM**. Check the result on the panel before saving to a project slot. A stale revision requires a fresh read. Keep a downloaded copy of your edits before reloading.
 
-## Scenes and diagnostics
+## Check the FM-1 audio output
 
+1. Tap **GLO** on the FM-1 to enable Link. In Studio open **SOL-1 → Connect** and leave Live Sync off.
+2. Under **FM-1 output** choose **Refresh status**. This sends one read-only USB MIDI request. The snapshot shows the audio route, playback, Bluetooth connection, auto-connect setting, Big Screen access and DASH permission. It never includes speaker names, addresses or pairing keys.
+3. For Bluetooth setup, stop playback, lower MASTER and hold **GLO** for 0.6 seconds on the FM-1. Set the headphones or speaker to pairing mode. Turn **K2** right to scan, browse with **SELECT** and press **SEL** to pair. Turn **K3** left to use local audio or right for Bluetooth. A connected device can stay paired while the FM-1 plays locally. **K4** changes auto-connect. Press **SAVE** on the stopped FM-1 to keep that preference.
+4. Refresh after changes. Studio never polls this status or changes the route. The control is disabled during transfers and Live Sync. Protocol v1 hides it. Older v2 firmware may ignore the optional output request. A timeout clears the previous snapshot and keeps the connection open for supported operations.
+
+## Scenes and diagnostics
 
 The full app works without hardware or MIDI. Space adds per-tone pan, motion,
 noise, delay and reverb. The [four motion modes](guide.md#motion-modes-and-the-fm-1) require matching SOL-1 firmware for hardware transfer. Stereo presets use JSON v2. Live preview and the

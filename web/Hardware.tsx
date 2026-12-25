@@ -2,8 +2,9 @@ import { Projects } from "./Projects"
 import { bankFile, parseBank, transferBank } from '../bank'
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Cable, Download, Upload, X } from 'lucide-react'
+import { Cable, Download, RefreshCw, Upload, X } from 'lucide-react'
 import {
+  requestOutputStatus,
   requestSessionReport,
   requestDiagnostics,
   transact,
@@ -15,6 +16,30 @@ import {
 import type { Studio } from '../presets'
 
 type Session = { controller: AbortController; pair?: Pair; revision?: number; synced?: string }
+
+// PLAT_BTA_* values, independent of the selected output.
+const bluetoothStates = [
+  'Off', 'Scanning', 'Devices found', 'No devices', 'Connecting', 'Pairing',
+  'Setting up', 'Connected', 'Refused', 'No saved device', 'Connection failed', 'Ready',
+]
+
+type OutputSnapshot = Awaited<ReturnType<typeof requestOutputStatus>> & { time: string }
+
+function OutputDetails({ snapshot }: { snapshot: OutputSnapshot }) {
+  return (
+    <>
+      <dl className="output-details">
+        <div><dt>Audio route</dt><dd>{snapshot.bluetoothOutput ? 'Bluetooth' : 'Local FM-1'}</dd></div>
+        <div><dt>Playback</dt><dd>{snapshot.playing ? 'Playing' : 'Stopped'}</dd></div>
+        <div><dt>Bluetooth link</dt><dd>{bluetoothStates[snapshot.state]}</dd></div>
+        <div><dt>Auto-connect</dt><dd>{snapshot.autoConnect ? 'On' : 'Off'}</dd></div>
+        <div><dt>Big Screen</dt><dd>{snapshot.control ? 'Control' : snapshot.view ? 'View' : 'Off'}</dd></div>
+        <div><dt>DASH</dt><dd>{snapshot.dash ? 'On' : 'Off'}</dd></div>
+      </dl>
+      <p>Snapshot at {snapshot.time}. Refresh after changing the FM-1.</p>
+    </>
+  )
+}
 
 // Only compare the effective payload. JSON-only edits do not belong on the wire.
 function signature(s: Studio) {
@@ -32,6 +57,8 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
   const sequence = useRef(0)
   const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [snapshot, setSnapshot] = useState<OutputSnapshot>()
+  const [outputError, setOutputError] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [ports, setPorts] = useState<{inputs: MIDIInput[], outputs: MIDIOutput[]}>()
@@ -48,6 +75,8 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
       void current.pair.input.close().catch(() => {})
       void current.pair.output.close().catch(() => {})
     }
+    setSnapshot(undefined)
+    setOutputError('')
     setLive(false)
     setReady(false)
     setConnected(false)
@@ -65,7 +94,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
   }
 
   async function deviceAction(
-    action: 'backup' | 'restore' | 'diagnostics' | 'session',
+    action: 'backup' | 'restore' | 'diagnostics' | 'session' | 'output',
     file?: File,
   ) {
     const current = session.current
@@ -75,6 +104,13 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
     setMessage('')
     setError('')
     try {
+      if (action === 'output') {
+        setSnapshot(undefined)
+        setOutputError('')
+        const report = await requestOutputStatus(current.pair, ++sequence.current & 127, signal)
+        if (!signal.aborted) setSnapshot({ ...report, time: new Date().toLocaleTimeString() })
+        return
+      }
       if (action === 'session') {
         const report = await requestSessionReport(current.pair, ++sequence.current & 127, signal)
         if (signal.aborted) return
@@ -118,7 +154,11 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
         setMessage('Saved a backup of all 32 user slots.')
       }
     } catch (e) {
-      if (!signal.aborted) setError(e instanceof Error ? e.message : 'Device request failed.')
+      if (!signal.aborted) {
+        const reason = e instanceof Error ? e.message : 'Device request failed.'
+        if (action === 'output') setOutputError(reason)
+        else setError(reason)
+      }
     } finally {
       if (!signal.aborted) setBusy(false)
     }
@@ -292,7 +332,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
             <X size={20} />
           </Dialog.Close>
           <Dialog.Description>
-            Connect one FM-1 running SOL-1 by USB. Press GLO until the screen shows LINK ON. Studio
+            Connect one FM-1 running SOL-1 by USB. Tap GLO to enable Link. Studio
             only requests MIDI access when you choose Connect.
           </Dialog.Description>
           {!supported ? (
@@ -353,6 +393,24 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                   )}
                   {session.current?.revision !== undefined && (
                     <>
+                      <section className="output-status" aria-label="FM-1 output">
+                        <div className="section-head">
+                          <h3>FM-1 output</h3>
+                          <button disabled={busy || live} onClick={() => deviceAction('output')}>
+                            <RefreshCw size={15} aria-hidden="true" />
+                            Refresh status
+                          </button>
+                        </div>
+                        <div aria-live="polite">
+                          {snapshot && <OutputDetails snapshot={snapshot} />}
+                          {outputError && <p role="alert">{outputError}</p>}
+                        </div>
+                        <p>
+                          {live && 'Turn off Live Sync to refresh. '}
+                          To pair headphones or a speaker, stop playback on the FM-1, hold GLO
+                          for BT Audio and turn K2 right. Choose a device with SELECT and press SEL.
+                        </p>
+                      </section>
                       <div className="flex flex-wrap gap-2">
                         <button disabled={busy || live} onClick={() => deviceAction('backup')}>
                           Backup bank

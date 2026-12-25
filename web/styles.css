@@ -1126,6 +1126,26 @@ button:disabled:not(.export fieldset:disabled button) {
 .hardware-dialog .section-head {
   margin: 14px 0 6px;
 }
+.hardware-dialog .output-status {
+  margin-bottom: 16px;
+  border-top: 1px solid var(--line);
+}
+.output-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  padding: 12px;
+  gap: 12px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.output-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.output-details dd {
+  font-size: 14px;
+  font-weight: 720;
+}
 .hardware-dialog button:disabled {
   opacity: 0.6;
 }

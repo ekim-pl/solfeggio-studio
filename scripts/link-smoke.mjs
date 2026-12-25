@@ -41,6 +41,16 @@ try {
               )
             }
             if (request[6] !== frame[6]) return
+            if (request[7] === 15) {
+              window.statusReads++
+              if (window.noStatus) return // Earlier v2 builds ignore the optional request.
+              const d = [...request.slice(0, 7), 16, request[8], 1, window.statusFlags, 7]
+              d.push(-d.slice(1).reduce((a, b) => a + b, 0) & 127, 247)
+              input.dispatchEvent(
+                Object.assign(new Event('midimessage'), { data: Uint8Array.from(d) }),
+              )
+              return
+            }
             if (request[7] === 13) {
               const fields = [
                 0x1234, 0, 1, 64, 16384, 0, 64, 0, 0, 64, 32, 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 0,
@@ -101,6 +111,8 @@ try {
             )
           },
         }
+        window.statusReads = 0
+        window.statusFlags = 31
         window.staged = 0
         window.calls = 0
         window.writes = 0
@@ -141,7 +153,10 @@ try {
         if (mode === 'live') {
           const toggle = page.getByRole('switch', { name: 'Live Sync' })
           assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+          const refresh = page.getByRole('button', { name: 'Refresh status' })
+          assert.equal(await page.evaluate(() => window.statusReads), 0)
           await toggle.click()
+          assert.equal(await refresh.isDisabled(), true)
           assert.equal(
             await page.getByRole('button', { name: 'Download diagnostics' }).isDisabled(),
             true,
@@ -160,6 +175,27 @@ try {
           assert.equal(await page.evaluate(() => window.writes), 2)
           await click('SOL-1')
           await toggle.click()
+          assert.equal(await page.evaluate(() => window.statusReads), 0)
+          await refresh.click()
+          const panel = page.getByRole('region', { name: 'FM-1 output' })
+          const details = panel.locator('dd')
+          await panel.getByText(/Snapshot at/).waitFor()
+          assert.deepEqual(await details.allTextContents(), [
+            'Bluetooth', 'Playing', 'Connected', 'On', 'View', 'On',
+          ])
+          assert.ok(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth))
+          await page.evaluate(() => { window.statusFlags = 40 })
+          await refresh.click()
+          await panel.getByText('Local FM-1').waitFor()
+          assert.deepEqual(await details.allTextContents(), [
+            'Local FM-1', 'Stopped', 'Connected', 'Off', 'Control', 'Off',
+          ])
+          await page.evaluate(() => { window.noStatus = true })
+          await refresh.click()
+          assert.equal(await page.getByRole('button', { name: 'Backup bank' }).isDisabled(), true)
+          await panel.getByText(/Older firmware/).waitFor({ timeout: 5000 })
+          assert.equal(await details.count(), 0)
+          assert.equal(await page.evaluate(() => window.statusReads), 3)
           const report = page.waitForEvent('download')
           await click('Download diagnostics')
           const diagnostics = JSON.parse(await readFile(await (await report).path(), 'utf8'))
@@ -190,6 +226,7 @@ try {
             await page.getByRole('button', { name: 'Download session report' }).count(),
             0,
           )
+          assert.equal(await page.getByRole('button', { name: 'Refresh status' }).count(), 0)
           await click('Disconnect')
         }
       }

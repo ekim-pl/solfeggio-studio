@@ -303,3 +303,61 @@ test('session report sends only a read and ignores unrelated replies', async () 
   assert.equal(report.source, 'host')
   assert.equal(report.activeBlocks, 0)
 })
+
+import { parseOutputStatus, requestOutputStatus } from '../dist/link.js'
+test('output status separates Bluetooth connection from the audio route', () => {
+  const snapshot = (flags, state, schema = 1) =>
+    Uint8Array.from(frame(16, 42, [schema, flags, state], 2))
+  const valid = snapshot(63, 7)
+  assert.deepEqual(parseOutputStatus(valid, 42), {
+    schema: 1,
+    playing: true,
+    bluetoothOutput: true,
+    autoConnect: true,
+    view: true,
+    dash: true,
+    control: true,
+    state: 7,
+  })
+  for (let state = 0; state < 12; state++) {
+    const report = parseOutputStatus(snapshot(0, state), 42)
+    assert.equal(report.state, state)
+    assert.equal(report.bluetoothOutput, false)
+  }
+  assert.equal(parseOutputStatus(valid, 1), null)
+  for (const invalid of [
+    snapshot(64, 7),
+    snapshot(0, 12),
+    snapshot(0, 0, 2),
+    snapshot(2, 0),
+    snapshot(16, 7),
+    snapshot(32, 7),
+    valid.subarray(1),
+    valid.with(6, 1),
+    valid.with(7, 14),
+    valid.with(12, valid[12] ^ 1),
+    valid.with(12, valid[12] | 128),
+    valid.with(13, 0),
+  ])
+    assert.equal(parseOutputStatus(invalid, 42), null)
+})
+
+test('output status uses one read-only request and ignores unrelated frames', async () => {
+  const input = new EventTarget()
+  const send = (data) =>
+    input.dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.from(data) }))
+  const output = {
+    send(bytes) {
+      assert.deepEqual(bytes, frame(15, 127, [], 2))
+      send(frame(14, 127, [1, 0, 0], 2))
+      send(frame(16, 126, [1, 0, 0], 2))
+      send(frame(16, 127, [1, 28, 7], 2))
+    },
+  }
+  const status = await requestOutputStatus({ input, output }, 127, new AbortController().signal)
+  assert.equal(status.state, 7)
+  assert.equal(status.bluetoothOutput, false)
+  assert.equal(status.view, true)
+  assert.equal(status.dash, true)
+  assert.equal(status.control, false)
+})

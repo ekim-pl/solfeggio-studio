@@ -243,17 +243,20 @@ function sendQuery<T>(
   })
 }
 
+function reportMatches(d: Uint8Array, id: number, command: number, size: number, maxFlags: number) {
+  return (
+    d.length === size &&
+    [240, 125, 83, 79, 76, 49, 2, command, id, 1].every((v, i) => d[i] === v) &&
+    d[10] <= maxFlags &&
+    d[d.length - 1] === 247 &&
+    d.subarray(1, -1).every((v) => v <= 127) &&
+    d.subarray(1, -1).reduce((a, b) => a + b, 0) % 128 === 0
+  )
+}
+
 // Schema 1. Keep unsigned values intact, including bit 31.
 function readReport(d: Uint8Array, id: number, command: number, count: number, maxFlags: number) {
-  if (
-    d.length !== 13 + 5 * count ||
-    [240, 125, 83, 79, 76, 49, 2, command, id, 1].some((v, i) => d[i] !== v) ||
-    d[10] > maxFlags ||
-    d[d.length - 1] !== 247 ||
-    d.subarray(1, -1).some((v) => v > 127) ||
-    d.subarray(1, -1).reduce((a, b) => a + b, 0) % 128
-  )
-    return null
+  if (!reportMatches(d, id, command, 13 + 5 * count, maxFlags)) return null
   const fields: number[] = []
   for (let i = 11; i < d.length - 2; i += 5) {
     if (d[i + 4] > 15) return null
@@ -406,5 +409,37 @@ export function requestSessionReport(pair: Pair, id: number, signal: AbortSignal
     frame(13, id, [], 2),
     (data) => parseSessionReport(data, id),
     'No session report. Check Studio Link and firmware support.',
+  )
+}
+
+// An established link (state 7) can stay up while audio plays locally.
+export function parseOutputStatus(d: Uint8Array, id: number) {
+  if (!reportMatches(d, id, 16, 14, 63)) return null
+  const flags = d[10]
+  const state = d[11]
+  const bluetoothOutput = Boolean(flags & 2)
+  const view = Boolean(flags & 8)
+  const dash = Boolean(flags & 16)
+  const control = Boolean(flags & 32)
+  if (state > 11 || (bluetoothOutput && state !== 7) || (!view && (dash || control))) return null
+  return {
+    schema: 1,
+    playing: Boolean(flags & 1),
+    bluetoothOutput,
+    autoConnect: Boolean(flags & 4),
+    view,
+    dash,
+    control,
+    state,
+  }
+}
+
+export function requestOutputStatus(pair: Pair, id: number, signal: AbortSignal) {
+  return queryDevice(
+    pair,
+    signal,
+    frame(15, id, [], 2),
+    (data) => parseOutputStatus(data, id),
+    'No output status. Check Link on the FM-1. Older firmware may not support this request.',
   )
 }
