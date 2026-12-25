@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-test('WASM update finds the firmware Core and preserves Studio on failure', (t) => {
+for (const repo of ['solfeggio-fm1', 'sol-1']) test('WASM update finds Core in ' + repo + ' and preserves Studio on failure', (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'sol sources '))
   t.after(() => rmSync(temp, { recursive: true, force: true }))
   const studio = join(temp, 'solfeggio-studio')
-  const core = join(temp, 'sol-1', 'core')
+  const core = join(temp, repo, 'core')
   mkdirSync(join(studio, 'public'), { recursive: true })
   mkdirSync(join(studio, 'scripts'))
   mkdirSync(core, { recursive: true })

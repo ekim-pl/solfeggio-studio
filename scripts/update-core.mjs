@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const studio = fileURLToPath(new URL('../', import.meta.url))
 const firmware = ['../solfeggio-fm1', '../sol-1'].map(dir => resolve(studio, dir))
-  .find(dir => statSync(join(dir, '.git'), { throwIfNoEntry: false })) ?? resolve(studio, '../solfeggio-fm1')
+  .find(dir => statSync(dir, { throwIfNoEntry: false })?.isDirectory()) ?? resolve(studio, '../solfeggio-fm1')
 const override = process.env.SOL_CORE_DIR
 const candidates = override === undefined
   ? [resolve(studio, '../solfeggio-core'), join(firmware, 'core')]
