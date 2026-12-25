@@ -1,3 +1,4 @@
+import { Projects } from "./Projects"
 import { bankFile, parseBank, transferBank } from '../bank'
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -33,6 +34,9 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [ports, setPorts] = useState<{inputs: MIDIInput[], outputs: MIDIOutput[]}>()
+  const [inputId, setInputId] = useState('')
+  const [outputId, setOutputId] = useState('')
   const supported = typeof navigator.requestMIDIAccess === 'function'
 
   function disconnect(reason = '') {
@@ -132,7 +136,26 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
       if (action === 'connect') {
         const access = await navigator.requestMIDIAccess({ sysex: true })
         if (signal.aborted) return
-        current.pair = selectPair(access.inputs.values(), access.outputs.values())
+        const matches = (p: MIDIPort) => p.state === 'connected' && /\bSOL-1\b/i.test(p.name ?? '')
+        const inputs = Array.from(access.inputs.values()).filter(matches)
+        const outputs = Array.from(access.outputs.values()).filter(matches)
+        if (inputs.length > 1 || outputs.length > 1) {
+          setPorts({inputs, outputs})
+          if (!inputs.some(p => p.id === inputId) || !outputs.some(p => p.id === outputId)) {
+            setMessage('Select the input and output of the same FM-1, then connect again.')
+            return
+          }
+          current.pair = selectPair(inputs.filter(p => p.id === inputId), outputs.filter(p => p.id === outputId))
+        } else {
+          setPorts(undefined)
+          current.pair = selectPair(inputs, outputs)
+        }
+        try {
+          await current.pair.input.open?.()
+          await current.pair.output.open?.()
+        } catch {
+          throw Error('MIDI port busy or unavailable. Close the other client and reconnect.')
+        }
         access.addEventListener(
           'statechange',
           () => {
@@ -289,6 +312,16 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
                   </button>
                 )}
               </div>
+              {ports && !connected && <div className="project-fields">
+                <label>Input<select value={inputId} onChange={e=>setInputId(e.target.value)}>
+                  <option value="">Select input</option>
+                  {ports.inputs.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
+                </select></label>
+                <label>Output<select value={outputId} onChange={e=>setOutputId(e.target.value)}>
+                  <option value="">Select output</option>
+                  {ports.outputs.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
+                </select></label>
+              </div>}
               {error && <div role="alert">{error}</div>}
               {message && <p role="status">{message}</p>}
               {connected && (
@@ -365,6 +398,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
               )}
             </>
           )}
+          <Projects pair={connected?session.current?.pair:undefined} signal={session.current?.controller.signal} disabled={busy||live} busy={setBusy}/>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

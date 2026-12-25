@@ -1172,3 +1172,11 @@ button:disabled:not(.export fieldset:disabled button) {
 .stereo input:disabled {
   opacity: 0.45;
 }
+
+.projects { margin-top: 1rem; border-top: 1px solid currentColor; padding-top: .8rem; }
+.projects summary { cursor:pointer; font-weight:700; }
+.projects .project-actions { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; margin:1rem 0; }
+.projects .project-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.65rem; }
+.projects label { display:grid; min-width:0; gap:4px; font-size:.8rem; }
+.projects select, .projects input { width:100%; min-width:0; padding:.4rem; border-radius:8px; }
+.projects audio { max-width:100%; }
