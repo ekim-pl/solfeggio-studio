@@ -16,14 +16,14 @@ export async function exchangeProject(pair: Pair, signal: AbortSignal, send?: Ui
       if (d.length<19 || !request.slice(0,7).every((v,k)=>d[k]===v) || d[7]!==12 ||
           d[8]!==id || d[9]!==args[0] || d[10]!==args[1] || d[d.length-1]!==247 ||
           (d.slice(1,-1).reduce((a,b)=>a+b,0)&127)) return null
-      if (d[11]) throw Error(d[11]===1?'Project changed. Read again.':d[11]===2?'Stop playback first.':'Invalid project.')
+      if (d[11]) throw Error(d[11]===1?'Project changed. Read again.':d[11]===2?'Stop playback and wait for any active transfer to finish.':'Invalid project.')
       if (d.length!==19+(send?0:2*n)) return null
       if (!send) for(let j=0;j<n;j++) {
         if ((d[17+2*j]|d[18+2*j])>15) throw Error('Invalid project packet.')
         bytes[off+j]=d[17+2*j]|d[18+2*j]<<4
       }
       return d.slice(12,17).reduceRight((a,b)=>a*128+b,0)
-    },'No project reply. Check GLO, USB and firmware 0.2.8.')
+    },'No project reply. Check GLO, USB and firmware 0.2.8 or later.')
   }
   if (!inspectProject(bytes)) throw Error('Incomplete project.')
   return {bytes,revision}

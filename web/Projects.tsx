@@ -43,7 +43,8 @@ export function Projects({pair,signal,disabled,busy}:Props) {
     const wasm=module??await WebAssembly.compileStreaming(fetch('/sol.wasm'))
     projectEngine(wasm,bytes)
     worker.current?.terminate(); setUrl("")
-    setModule(wasm);setRecord(bytes);list(files());say('Project ready')
+    setModule(wasm);setRecord(bytes);say('Project ready')
+    try { list(files()) } catch { say('Browser storage unavailable. Download .slp to keep your work.') }
   }
   async function attempt(action:()=>unknown) {
     try { await action() } catch(e) { say(String(e)) }
@@ -109,7 +110,7 @@ export function Projects({pair,signal,disabled,busy}:Props) {
     </div>
     <p aria-live="polite">{status}</p>
     <button onClick={()=>attempt(()=>list(files()))}>Show library</button>
-    {library.map(k=><button key={k} onClick={()=>attempt(()=>load(Uint8Array.from(atob(localStorage.getItem(prefix+k)!),c=>c.charCodeAt(0))))}>{k}</button>)}
+    {library.map(k=><button key={k} onClick={()=>attempt(async()=>{await load(Uint8Array.from(atob(localStorage.getItem(prefix+k)!),c=>c.charCodeAt(0)));rename(k)})}>{k}</button>)}
     {record && <>
       <div className="project-actions">
         <input aria-label="Project name" value={name} maxLength={48} onChange={e=>rename(e.target.value)}/>

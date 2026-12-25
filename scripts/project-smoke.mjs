@@ -9,6 +9,7 @@ try {
     return route.fulfill({path:'dist/client'+(path==='/'?'/index.html':path)})
   })
   await page.addInitScript(()=>{
+    if(location.search==="?standalone"){Object.defineProperty(navigator,"requestMIDIAccess",{value:undefined});return}
     const port=(id)=>({id,name:'SOL-1',state:'connected',open:async()=>{throw Error('busy')},close:async()=>{}})
     Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({
       inputs:[port('in-A'),port('in-B')],outputs:[port('out-A'),port('out-B')]
@@ -33,5 +34,17 @@ try {
   await page.getByText('Download WAV').waitFor()
   const size=await page.locator('.projects audio').evaluate(async a=>(await (await fetch(a.src)).blob()).size)
   assert.equal(size,15*44100*4+44)
+  await page.goto('https://studio.test/?standalone')
+  assert.equal(await page.evaluate(()=>typeof navigator.requestMIDIAccess),'undefined')
+  await click('SOL-1')
+  await page.getByText('Projects · SLP1').click()
+  await click('Show library')
+  await click('Session')
+  await page.getByText('Project ready').waitFor()
+  await click('Render WAV')
+  await page.getByText('Download WAV').waitFor()
+  const restoredSize=await page.locator('.projects audio').evaluate(async a=>(await (await fetch(a.src)).blob()).size)
+  assert.equal(restoredSize,size)
+  console.log('Standalone reload and WAV without Web MIDI OK')
   console.log('Two ports, busy detection, offline library, key preview and worker WAV OK')
 } finally { await browser.close() }
