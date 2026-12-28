@@ -1,7 +1,8 @@
 import { version } from '../package.json'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   AudioLines,
@@ -65,6 +66,10 @@ function Install() {
 }
 
 function Landing() {
+  // The target does not exist until React mounts the landing page.
+  useLayoutEffect(() => {
+    if (location.hash === '#banks') document.getElementById('banks')?.scrollIntoView()
+  }, [])
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const [hz, setHz] = useState(528)
   const mix = useMemo(() => audioMix({ ...initialStudio, hz }), [hz])
@@ -106,8 +111,8 @@ function Landing() {
             <a className="primary-link inline" href={import.meta.env.BASE_URL + 'app/'}>
               Launch Studio <ArrowRight size={17} />
             </a>
-            <a className="secondary-link inline" href={repo}>
-              View on GitHub <ArrowUpRight size={17} />
+            <a className="secondary-link inline" href="#banks">
+              Preset banks <ArrowDown size={17} />
             </a>
           </div>
         </section>
@@ -124,6 +129,28 @@ function Landing() {
             ))}
           </div>
           <p className="hint">Select a frequency and press Play. Start at a low volume.</p>
+        </section>
+        <section id="banks" className="banks" aria-labelledby="banks-title">
+          <div>
+            <h2 id="banks-title">Cosmic preset bank</h2>
+            <p>
+              Explore ten scenes, from Neptune 528 to Eclipse 963. In Studio, choose{' '}
+              <strong>Presets → Import file</strong> to add the bank or try a single preset.
+            </p>
+            <p>On SOL-1 0.4.0, back up your bank first. Restoring replaces all 32 user slots.</p>
+          </div>
+          <div className="bank-files">
+            {[
+              ['Cosmic.bank.json', 'Studio bank', '10 presets · JSON'],
+              ['Neptune-528.json', 'Neptune 528', '1 preset · JSON'],
+              ['Cosmic.solbank', 'SOL-1 bank', '10 scenes · SOLBANK'],
+            ].map(([file, title, detail]) => (
+              <a key={file} href={import.meta.env.BASE_URL + 'banks/' + file} download={file}>
+                <span>{title}<small>{detail}</small></span>
+                <Download size={20} aria-hidden="true" />
+              </a>
+            ))}
+          </div>
         </section>
         <section className="features">
           <div>

@@ -2,6 +2,10 @@ import { cp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
+// Keep downloads on the project page, outside the installed app's cache.
+for (const name of ['Cosmic.bank.json', 'Neptune-528.json', 'Cosmic.solbank']) {
+  await cp('examples/' + name, 'dist/pages/banks/' + name)
+}
 const root = 'dist/pages/app'
 await cp('pwa/icons', root + '/icons', { recursive: true })
 await cp('pwa/manifest.webmanifest', root + '/manifest.webmanifest')

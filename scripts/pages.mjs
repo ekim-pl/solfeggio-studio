@@ -24,6 +24,24 @@ try {
   })
   page.setDefaultTimeout(45000)
   await page.goto(process.env.PAGES_URL || server.resolvedUrls.local[0])
+  await page.getByRole('link', { name: 'Preset banks' }).click()
+  assert.equal(new URL(page.url()).hash, '#banks')
+  await page.reload()
+  const banks = page.locator('#banks')
+  await banks.waitFor()
+  assert(await banks.evaluate(section => section.getBoundingClientRect().top < innerHeight))
+  await page.setViewportSize({width: 320, height: 740})
+  assert(await banks.evaluate(section => section.getBoundingClientRect().right <= innerWidth))
+  for (const name of ['Cosmic.bank.json', 'Neptune-528.json', 'Cosmic.solbank']) {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      banks.locator('a[download="' + name + '"]').click(),
+    ])
+    assert.equal(download.suggestedFilename(), name)
+    assert.deepEqual(await readFile(await download.path()), await readFile('examples/' + name))
+  }
+  console.log('All three preset downloads match the source files')
+  await page.setViewportSize({width: 1280, height: 800})
   await page.getByText('Launch Studio').click()
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   await page.getByText('Mixer and WAV ready offline').waitFor()

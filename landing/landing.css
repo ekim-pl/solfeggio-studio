@@ -262,3 +262,29 @@
 .instruments h2 { font-size: clamp(23px, 2.4vw, 30px); }
 .instruments p { margin: 0 0 22px; }
 .instruments a { margin-top: auto; }
+.landing .banks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: center;
+  gap: clamp(24px, 6vw, 72px);
+  margin-top: 48px;
+  padding: clamp(20px, 4vw, 44px);
+  border-radius: 20px;
+  background: var(--soft);
+  scroll-margin-top: 24px;
+}
+.banks p + p { margin-top: 12px; font-size: 14px; }
+.bank-files { display: grid; gap: 10px; }
+.bank-files a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-weight: 750;
+}
+.bank-files a:hover { border-color: var(--accent); }
+.bank-files svg { color: var(--accent-ink); }
+.bank-files small { display: block; color: var(--muted); font-weight: 550; margin-top: 2px; }
