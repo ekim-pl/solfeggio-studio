@@ -318,10 +318,10 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
       <Dialog.Trigger
         className="preset-trigger hardware"
         aria-label="SOL-1"
-        title="SOL-1 Studio Link"
+        title="SOL-1 Studio Link · Composer"
       >
         <Cable size={17} />
-        <span>{live ? 'Live' : 'SOL-1'}</span>
+        <span>{live ? 'Live' : 'SOL-1 · Composer'}</span>
         {live && <i aria-label="Live Sync active" />}
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -335,6 +335,7 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
             Connect one FM-1 running SOL-1 by USB. Tap GLO to enable Link. Studio
             only requests MIDI access when you choose Connect.
           </Dialog.Description>
+          <Projects settings={settings} pair={connected?session.current?.pair:undefined} signal={session.current?.controller.signal} disabled={busy||live} busy={setBusy}/>
           {!supported ? (
             <p>
               Web MIDI is unavailable. Use a compatible browser on HTTPS or localhost. You can keep
@@ -456,7 +457,6 @@ export function Hardware({ settings, load }: { settings: Studio; load: (s: Studi
               )}
             </>
           )}
-          <Projects pair={connected?session.current?.pair:undefined} signal={session.current?.controller.signal} disabled={busy||live} busy={setBusy}/>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

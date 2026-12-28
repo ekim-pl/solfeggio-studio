@@ -1,3 +1,6 @@
+import { Composer } from './Composer'
+import { changeMode, composerMode, importMix, laneOffset } from '../composer'
+import type { Studio } from '../presets'
 import { names, octaves, trims, unpack, shape, type Voice } from '../tuning'
 import { useEffect, useRef, useState } from 'react'
 import { projectEngine } from '../projectAudio'
@@ -10,9 +13,9 @@ import { keyLabel, keyTimbres, scaleNames, scaleIds } from '../keys'
 import { drums, kits } from '../rhythm'
 import type { Pair } from '../link'
 
-type Props = { pair?: Pair; signal?: AbortSignal; disabled: boolean; busy: (b: boolean)=>void }
+type Props = { settings: Studio; pair?: Pair; signal?: AbortSignal; disabled: boolean; busy: (b: boolean)=>void }
 const prefix='sol1:slp:'
-const modes=['LIVE','SONG','SESSION','INFINITE']
+const modes=['LIVE','SONG','SESSION','INFINITE','COMPOSER']
 const sections=['Mix','Mood','Keys','Automation','Drums','FX','Arrangement']
 const tones=[174,285,396,417,528,639,741,852,963]
 const files=()=>Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length))
@@ -24,7 +27,12 @@ function download(bytes: Uint8Array, name: string) {
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 
-export function Projects({pair,signal,disabled,busy}:Props) {
+export function Projects({settings,pair,signal,disabled,busy}:Props) {
+  const [opened,expand]=useState(false)
+  const [session,newSession]=useState(0)
+  // Reuse editor memory while dragging controls. Audio and WAV renders use separate instances.
+  const instance=useRef<WebAssembly.Instance | undefined>(undefined)
+  const editor=useRef<HTMLDivElement>(null)
   const [record,setRecord]=useState<Uint8Array>()
   const [module,setModule]=useState<WebAssembly.Module>()
   const [section,tab]=useState('Mix')
@@ -40,9 +48,14 @@ export function Projects({pair,signal,disabled,busy}:Props) {
   const sync=useRef<{pair:Pair;revision:number} | undefined>(undefined)
   useEffect(()=>()=>worker.current?.terminate(),[])
   useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url])
-  async function load(bytes:Uint8Array) {
+  async function load(bytes:Uint8Array, fromMix=false) {
     const wasm=module??await WebAssembly.compileStreaming(fetch(import.meta.env.BASE_URL + 'sol.wasm'))
-    projectEngine(wasm,bytes)
+    if (fromMix && !settings.solo && !settings.selected.length) throw Error('Select at least one tone in the mixer.')
+    instance.current??=new WebAssembly.Instance(wasm)
+    const engine=projectEngine(wasm,bytes,instance.current)
+    if(fromMix) bytes=engine.edit((a,d)=>importMix(a,d,settings))
+    newSession(n=>n+1)
+    tab(bytes[16]===composerMode?'Performance':'Mix')
     worker.current?.terminate(); setUrl("")
     setModule(wasm);setRecord(bytes);say('Project ready')
     try { list(files()) } catch { say('Browser storage unavailable. Download .slp to keep your work.') }
@@ -64,7 +77,7 @@ export function Projects({pair,signal,disabled,busy}:Props) {
   function edit(fn:(b:Uint8Array,v:DataView)=>void) {
     if(record && module) void attempt(()=>{
       worker.current?.terminate(); setUrl("")
-      setRecord(projectEngine(module,record).edit(fn))
+      setRecord(projectEngine(module,record,instance.current).edit(fn))
       say('Edited locally')
     })
   }
@@ -99,6 +112,14 @@ export function Projects({pair,signal,disabled,busy}:Props) {
     return <label>{label}<select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
   }
   const keyScale=scaleNames.find(name=>scaleIds[name]===b[48])
+  const composing=b[16]===composerMode
+  const editors=composing?['Performance','Mix','Keys','Drums','FX','Mood']:sections
+  function focus(i:number) {
+    if(i<9) { setChannel(i); tab('Mix') }
+    else if(i<15) { pad(i-9); tab('Drums') }
+    else tab('Keys')
+    editor.current?.scrollIntoView({block:'start'})
+  }
   const at=84+channel*6
   const voice=unpack(b[at+3]>>2,b[at]>>1)
   function tune(change:Partial<Voice>) {
@@ -109,7 +130,15 @@ export function Projects({pair,signal,disabled,busy}:Props) {
     })
   }
   const fx=6032+(bus*3+slot)*12, beat=2992+458*drum+7*(step-1), point=1740+131*lane+2*(step-1)
-  return <details className="projects"><summary>Projects · SLP1</summary>
+  return <details className="projects" onToggle={e=>expand(e.currentTarget.open)}>
+    <summary><span>Projects · SLP1</span> <strong>Composer</strong></summary>
+    <div className="project-actions">
+      {[true,false].map(fromMix=><button key={String(fromMix)} className={fromMix?'primary':''} onClick={()=>attempt(async()=>{
+        const response=await fetch(import.meta.env.BASE_URL+'composer.slp')
+        await load(new Uint8Array(await response.arrayBuffer()),fromMix)
+        rename(fromMix?'My composition':'Composer 80')
+      })}>{fromMix?'Compose from mixer':'Open Composer demo'}</button>)}
+    </div>
     <div className="project-actions">
       <button onClick={()=>attempt(async()=>load(new Uint8Array(await (await fetch(import.meta.env.BASE_URL + 'example.slp')).arrayBuffer())))}>Open example</button>
       <label>Open .slp<input type="file" accept=".slp" onChange={e=>{
@@ -130,10 +159,13 @@ export function Projects({pair,signal,disabled,busy}:Props) {
         })}>Save locally</button>
         <button onClick={()=>download(b,name+'.slp')}>Download .slp</button>
       </div>
-      <div className="project-fields">
-        {choice('Editor',sections,sections.indexOf(section),i=>tab(sections[i]))}
+      <div ref={editor} className="project-fields">
+        {choice('Editor',editors,editors.indexOf(section),i=>tab(editors[i]))}
         {field('Tempo',36,30,240,true)}
-        {field('Mode',16,0,3,true,modes)}
+        {choice('Mode',modes,b[16],mode=>{
+          tab(mode===composerMode?'Performance':'Mix')
+          edit(a=>changeMode(a,mode))
+        })}
         {section==='Mix' && <>
           {choice('Tone',tones.map(h=>h+' Hz'),channel,setChannel)}
           {choice('Enabled',['Off','On'],b[at]&1,x=>edit(a=>{a[at]=(a[at]&~1)+x}))}
@@ -148,17 +180,19 @@ export function Projects({pair,signal,disabled,busy}:Props) {
           {field('Motion',149)}{field('Speed',150)}
           {field('Noise',151)}{field('Color',152)}{field('Delay',153)}
           {field('Feedback',154)}{field('Reverb',155)}{field('Decay',156)}
+          {!composing && <>
           {moodLanes.slice(0,8).map((t,i)=>field(t,164+i))}
           {field('Solfeggio',356,0,100,true)}
           {[0,1].map(i=>field('Source '+(i+1),172+i,0,11,false,soundscapeSources.map(x=>x.id)))}
           {field('ENV A',174)}{field('ENV B',175)}{field('Cabin',176)}{field('Interaction',177)}
+          </>}
         </>}
         {section==='Mood' && <>
           {['Mood','Energy','Density','Evolution'].map((t,i)=>field(t,180+i))}
           {moodLanes.map((t,i)=><div key={t}>{choice(t,moodLocks,b[184+i],mode=>{
             if(module) {
               worker.current?.terminate(); setUrl('')
-              setRecord(projectEngine(module,record).lock(i,mode))
+              setRecord(projectEngine(module,record,instance.current).lock(i,mode))
             }
           })}</div>)}
         </>}
@@ -179,6 +213,10 @@ export function Projects({pair,signal,disabled,busy}:Props) {
           {field('Length',1868+131*lane,1,64)}{field('Span',1869+131*lane,1,60)}{field('Sync',1870+131*lane,0,1)}
         </>}
         {section==='Drums' && <>
+          {field('Length',laneOffset(drum)+448,1,64)}
+          {field('Division',laneOffset(drum)+449,0,5,false,['1','2','3','4','6','8'])}
+          {field('Direction',laneOffset(drum)+450,0,3,false,['Forward','Reverse','Ping-pong','Random'])}
+          {field('Swing',laneOffset(drum)+452,0,50)}
           {field('Kit',5740,0,2,false,kits)}{field('Intensity',5741)}
           {choice('Drum',drums,drum,pad)}{field('On',beat,0,1)}{field('Velocity',beat+1,1)}
           {field('Chance',beat+2)}{field('Hits',beat+3,1,8)}{field('Protect',beat+6,0,1)}
@@ -195,6 +233,7 @@ export function Projects({pair,signal,disabled,busy}:Props) {
           <span>{inspectProject(b)?.events} events</span>
         </>}
       </div>
+      {opened && composing && module && <Composer key={session} bytes={b} module={module} edit={edit} focus={focus}/>}
       <div className="project-actions">
         {choice('Render length',['5 s','15 s','60 s','5 min','10 min'],[5,15,60,300,600].indexOf(seconds),i=>duration([5,15,60,300,600][i]))}
         <button onClick={()=>render()}>Render WAV</button>

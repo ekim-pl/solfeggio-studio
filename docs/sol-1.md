@@ -15,6 +15,16 @@
 | .solbank | All 32 hardware user scene slots |
 | WAV or MP3 | Rendered audio for playback or editing |
 
+## Composer 0.5.0
+
+Open **SOL-1 · Composer → Projects · SLP1**. Start from the mixer or [download the 80 BPM example](../public/composer.slp). Use **Play mix** to start all tracks. Use headphones at a low initial volume. The main loop player is independent, so pause it first.
+
+- Tap a circle to enable a tone. One tone must remain enabled. Mute it to hear drums and keyboard alone. **M** mutes a track and **S** adds it to the solo group. Mute always wins. The sliders retain their values.
+- Tap drum steps during playback. Select a lane name to change length, division, direction or swing. The four pages cover up to 64 steps per instrument. Increase length to reach disabled steps.
+- Select **Live** to set keyboard scale, timbre, octave and envelope. Level controls the instrument voice. Sine has its own level. Play on the screen or type the letters printed on the keys with focus outside text fields and selectors.
+- Use **Save locally** or **Download .slp** before changing projects or closing the dialog. **Render WAV** exports the backing mix and beat. Composer does not record live notes. Playback starts from the first step. Cabin automation and arrangement playback are inactive.
+- Switching between Composer and another mode clears mute, solo and the overlapping Live evolution state. Keep a separate copy before converting. Composer requires SOL-1 0.5.0 or newer. To send a saved file, read the FM-1 first, then open the file and send it to RAM. On the device select **HOME → COMPOSER → SEL**.
+
 ## Exchange a project
 
 Use a browser with Web MIDI and SysEx support on HTTPS or localhost. Stop playback on the instrument, enable **GLO**, connect and leave Live Sync off. Back up your local work first. Choose **Read project** to establish the current device revision. Edit the retrieved project and choose **Send project to RAM**. Check the result on the panel before saving to a project slot. A stale revision requires a fresh read. Keep a downloaded copy of your edits before reloading.

@@ -11,8 +11,8 @@ type Engine = {
   project_note(index: number, on: number): void
 }
 
-export function projectEngine(module: WebAssembly.Module, data: Uint8Array) {
-  const x = new WebAssembly.Instance(module).exports as unknown as Engine
+export function projectEngine(module: WebAssembly.Module, data: Uint8Array, instance = new WebAssembly.Instance(module)) {
+  const x = instance.exports as unknown as Engine
   if (!inspectProject(data)) throw Error('Invalid SLP1 file or checksum.')
   const record = new Uint8Array(x.memory.buffer, x.project_input(), data.length)
   record.set(data)

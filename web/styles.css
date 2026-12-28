@@ -1269,3 +1269,50 @@ button:disabled:not(.export fieldset:disabled button) {
 .bank-tools { margin: 0 0 12px; padding: 12px; background: var(--bg); border-radius: 12px; }
 .bank-tools p { font-size: 13px; margin: 0 0 10px; }
 .presets .preset-row input[type='checkbox'] { flex: 0 0 16px; width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }
+
+.hardware-dialog:has(.composer) { width:min(820px,96%); }
+.projects summary strong { color:var(--accent-ink); margin-left:.6rem; }
+.composer { margin-top:1rem; font-variant-numeric:tabular-nums; }
+.composer-bar, .composer-title {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:8px; padding:10px 0; font-size:13px;
+}
+.composer-bar {
+  position:sticky; top:-30px; z-index:1; padding:10px 12px;
+  background:var(--soft); border-radius:12px; color:var(--accent-ink);
+}
+.composer-bar strong { letter-spacing:.08em; }
+.composer-title label { white-space:nowrap; display:flex; align-items:center; gap:5px; }
+.composer-title input { max-width:85px; }
+.composer-title label select { width:auto; }
+.composer small { display:block; font-size:12px; color:var(--muted); }
+.composer-keys, .composer-lane, .composer-track, .composer-mixer { display:grid; gap:4px; }
+.composer-keys { grid-template-columns:repeat(27,minmax(0,1fr)); gap:2px; }
+.composer-lane { grid-template-columns:52px repeat(16,minmax(0,1fr)); margin-bottom:4px; }
+.composer-mixer { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:4px 16px; margin-bottom:12px; }
+.composer-track { grid-template-columns:26px 72px 1fr 25px 30px 30px; align-items:center; font-size:12px; }
+.composer-track[data-audible="false"] :is(input,span) { opacity:.45; }
+.composer input[type="range"] {
+  padding:0; border:0; cursor:pointer;
+  background:linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill)) center/100% 4px no-repeat;
+}
+.composer input[type="range"]::-webkit-slider-thumb { background:var(--accent); }
+.composer input[type="range"]::-moz-range-thumb { background:var(--accent); }
+.presets .composer :is(.composer-track,.composer-keys,.composer-lane) button:not(.close):not(.switch) {
+  padding:0; min-height:30px; border-radius:6px; font-size:12px; text-transform:capitalize;
+}
+.presets .composer .composer-keys button:not(.close):not(.switch) {
+  touch-action:none; user-select:none; min-height:54px; background:var(--bg);
+}
+.presets .composer .composer-lane button:nth-child(4n+2) { border-left:2px solid var(--accent); }
+.presets .composer button[aria-pressed="true"]:not(.close):not(.switch) {
+  background:var(--accent); color:white; border-color:var(--accent);
+}
+.presets .composer button[aria-current="step"] { box-shadow:inset 0 -5px 0 #11bd96; }
+.presets .composer .composer-lane button:disabled { background:var(--line); opacity:.4; }
+@media (max-width:670px) {
+  .hardware-dialog:has(.composer) { padding:16px; }
+  .composer-bar { top:-16px; }
+  .composer-keys { grid-template-columns:repeat(9,minmax(0,1fr)); }
+  .composer-lane { gap:2px; grid-template-columns:42px repeat(16,minmax(0,1fr)); }
+}

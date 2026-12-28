@@ -20,7 +20,7 @@ export function inspectProject(bytes: Uint8Array) {
   for (let i = 0; i < size; i++) if (i < 12 || i >= 16) sum = Math.imul(sum ^ bytes[i], 16777619)
   if (word(bytes, 12) !== (sum >>> 0)) return null
   const generation = word(bytes, 8)
-  const mode = ['LIVE', 'SONG', 'SESSION', 'INFINITE'][word(bytes, 16)]
+  const mode = ['LIVE', 'SONG', 'SESSION', 'INFINITE', 'COMPOSER'][word(bytes, 16)]
   const events = word(bytes, 24)
   if (!generation || !mode || events > 1024) return null
   return { generation, mode, events, durationMs: word(bytes, 28), data: new Uint8Array(bytes) }
