@@ -79,7 +79,11 @@ updated SOL-1 firmware. Existing Solfeggio scenes keep their original format.
 
 Enable **Stereo effects** to place each tone in the mix, move it over time and add noise, delay or reverb. The browser and server use the same bundled WebAssembly engine for stereo loops. A checkout of the private Core repository is only needed to rebuild that module.
 
-Open **SOL-1 → Projects · SLP1 → Open example** to explore the project editor without connecting an instrument. The project has its own mix and WAV renderer. For a hardware session, see the [connection and backup guide](docs/sol-1.md).
+Open **SOL-1 → Projects · SLP1 → Open example** to explore the project editor without connecting an instrument. The project has its own mix and WAV renderer.
+
+In **Editor → Keys**, choose **COS-20** to play the 20 Cosmic Octave pitches in ascending order from F3. **HYB-9** and **HAR-9** pair SOL-9 with the Hybrid or Harmonic tuning of each layer. **HYB-6** and **HAR-6** follow SOL-6. Set **Key index** (0–26) and **Octave** (−1 to +1), then use **Preview key** to hear the indicated frequencies. Index 18 is B4. The scale is stored in the SLP1 project. For SOL-1 0.4.0 and older, select SOL-9 or SOL-6 before sending the project.
+
+For a hardware session, see the [connection and backup guide](docs/sol-1.md).
 
 ## Monitor SOL-1 on the FM-1
 

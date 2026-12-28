@@ -6,7 +6,7 @@ import { inspectProject } from '../project'
 import { moodLanes, moodLocks } from '../mood'
 import { soundscapeSources } from '../soundscape'
 import { rackBuses, rackTypes } from '../rack'
-import { keyTimbres } from '../keys'
+import { keyLabel, keyTimbres, scaleNames, scaleIds } from '../keys'
 import { drums, kits } from '../rhythm'
 import type { Pair } from '../link'
 
@@ -98,6 +98,7 @@ export function Projects({pair,signal,disabled,busy}:Props) {
   function choice(label:string,options:readonly string[],value:number,update:(i:number)=>void){
     return <label>{label}<select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
   }
+  const keyScale=scaleNames.find(name=>scaleIds[name]===b[48])
   const at=84+channel*6
   const voice=unpack(b[at+3]>>2,b[at]>>1)
   function tune(change:Partial<Voice>) {
@@ -162,11 +163,14 @@ export function Projects({pair,signal,disabled,busy}:Props) {
           })}</div>)}
         </>}
         {section==='Keys' && <>
-          {choice('Scale',['SOL-9','SOL-6'],b[48]===9?0:1,i=>edit(a=>{a[48]=i?6:9}))}
+          {keyScale && choice('Scale',scaleNames,scaleNames.indexOf(keyScale),
+            i=>edit((_,d)=>d.setUint32(48,scaleIds[scaleNames[i]],true)))}
           {field('Timbre',60,0,5,true,keyTimbres)}{field('Octave',80,-1,1,true)}
           {field('Level',64,0,100,true)}{field('Sine',68,0,100,true)}
           {field('Attack ms',72,3,2000,true)}{field('Release ms',76,25,5000,true)}
           {field('Key index',52,0,26,true)}<button onClick={()=>render(b[52])}>Preview key</button>
+          {keyScale && <output aria-label="Key tuning">{keyLabel(b[52],keyScale,v.getInt32(80,true))}</output>}
+          {keyScale && !keyScale.startsWith('SOL-') && <small>For FM-1 firmware 0.4.0 or earlier, choose SOL-9 or SOL-6 before sending.</small>}
         </>}
         {(section==='Automation'||section==='Drums')&&choice('Step',Array.from({length:64},(_,i)=>String(i+1)),step-1,i=>cursor(i+1))}
         {section==='Automation' && <>
