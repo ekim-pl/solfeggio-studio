@@ -1,3 +1,4 @@
+import { decode, pack, shape, type Voice } from './tuning.js'
 import { fxBytes, parseFx, flat } from './effects.js'
 import { frequencies, durations } from './settings.js'
 import { makePreset, type Studio, type Control } from './presets.js'
@@ -20,14 +21,15 @@ export function getFrame(id: number, version = 1) {
 export function setFrame(settings: Studio, id: number, revision?: number) {
   const s = makePreset('Link', settings).settings
   const payload: number[] = [durations.findIndex((n) => n === s.seconds)]
-  for (const hz of frequencies) {
+  for (const [i, hz] of frequencies.entries()) {
     const on = s.solo ? hz === s.hz : s.selected.includes(hz)
     const control = s.overrides[hz] ?? s.mod
+    const [enabled, step] = pack(s.tuning?.[i], on, steps.indexOf(control.stepMs))
     payload.push(
-      +on,
+      enabled,
       s.solo && on ? 100 : (s.levels[hz] ?? 70),
       control.enabled ? control.depth : 0,
-      steps.indexOf(control.stepMs),
+      step,
       control.seed & 127,
       control.seed >> 7,
     )
@@ -42,6 +44,7 @@ export function setFrame(settings: Studio, id: number, revision?: number) {
       2,
     )
   }
+  if (s.tuning) throw Error("Tuning requires updated SOL-1 firmware and Link v2.")
   if (settings.fx)
     throw Error('Effects need SOL-1 protocol 2. Disable effects to use the old firmware.')
   return frame(2, id, payload)
@@ -67,14 +70,17 @@ export function readState(b: Uint8Array, id: number, local: Studio): Studio | nu
   const selected: number[] = []
   const levels: Studio['levels'] = {}
   const overrides: Studio['overrides'] = {}
+  const tuning: Voice[] = []
   const controls: Control[] = []
   for (const [i, hz] of frequencies.entries()) {
     const [on, level, depth, step, low, high] = b.subarray(10 + 6 * i, 16 + 6 * i)
     const seed = low + 128 * high
-    if (on > 1 || level > 100 || depth > 100 || step > 3 || !seed || seed > 9999) return null
-    if (on) selected.push(hz)
+    const voice = decode(on, step)
+    if (!voice || (!extended && step > 3) || level > 100 || depth > 100 || !seed || seed > 9999) return null
+    tuning.push(voice)
+    if (on & 1) selected.push(hz)
     levels[hz] = level
-    controls.push({ enabled: !!depth, depth: depth || 20, stepMs: steps[step], seed })
+    controls.push({ enabled: !!depth, depth: depth || 20, stepMs: steps[step & 3], seed })
   }
   if (!selected.length) return null
   // Use the most common setting as shared, avoiding redundant overrides.
@@ -85,6 +91,7 @@ export function readState(b: Uint8Array, id: number, local: Studio): Studio | nu
     if (key(v) !== key(mod)) overrides[frequencies[i]] = v
   })
   return {
+    ...(tuning.some(v => v.tone || shape(v)) ? { tuning } : {}),
     format: local.format,
     kbps: local.kbps,
     ...(fx ? { fx } : {}),

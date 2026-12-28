@@ -1,3 +1,4 @@
+import { names, octaves, trims, unpack, shape, type Voice } from '../tuning'
 import { useEffect, useRef, useState } from 'react'
 import { projectEngine } from '../projectAudio'
 import { exchangeProject } from '../projectLink'
@@ -97,6 +98,15 @@ export function Projects({pair,signal,disabled,busy}:Props) {
   function choice(label:string,options:readonly string[],value:number,update:(i:number)=>void){
     return <label>{label}<select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
   }
+  const at=84+channel*6
+  const voice=unpack(b[at+3]>>2,b[at]>>1)
+  function tune(change:Partial<Voice>) {
+    const next={...voice,...change}
+    edit(a=>{
+      a[at]=(a[at]&1)+2*shape(next)
+      a[at+3]=(a[at+3]&3)+4*next.tone
+    })
+  }
   const fx=6032+(bus*3+slot)*12, beat=2992+458*drum+7*(step-1), point=1740+131*lane+2*(step-1)
   return <details className="projects"><summary>Projects · SLP1</summary>
     <div className="project-actions">
@@ -125,10 +135,14 @@ export function Projects({pair,signal,disabled,busy}:Props) {
         {field('Mode',16,0,3,true,modes)}
         {section==='Mix' && <>
           {choice('Tone',tones.map(h=>h+' Hz'),channel,setChannel)}
-          {field('Enabled',84+channel*6,0,1)}
+          {choice('Enabled',['Off','On'],b[at]&1,x=>edit(a=>{a[at]=(a[at]&~1)+x}))}
+          {choice('Tuning',names,voice.tone,tone=>tune({tone}))}
+          {choice('Octave',octaves.map(String),octaves.indexOf(voice.octave),i=>tune({octave:octaves[i]}))}
+          {choice('Cents',trims.map(String),trims.indexOf(voice.cents),i=>tune({cents:trims[i]}))}
+          {choice('Timbre',['Sine','Warm'],+voice.warm,i=>tune({warm:!!i}))}
           {field('Tone level',85+channel*6)}
           {field('Depth',86+channel*6)}
-          {field('Step',87+channel*6,0,3)}
+          {choice('Step',['500 ms','1 s','2 s','5 s'],b[at+3]&3,x=>edit(a=>{a[at+3]=(a[at+3]&~3)+x}))}
           {field('Pan',140+channel)}
           {field('Motion',149)}{field('Speed',150)}
           {field('Noise',151)}{field('Color',152)}{field('Delay',153)}

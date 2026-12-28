@@ -1,3 +1,4 @@
+import { label } from '../tuning'
 import { SlidersHorizontal } from 'lucide-react'
 import { flat, profiles, type Effects } from '../effects'
 import type { Studio } from '../presets'
@@ -91,7 +92,7 @@ export function Space({
             (hz, i) =>
               active.includes(hz) && (
                 <label key={hz} className="pan">
-                  {hz} Hz
+                  <span className="pitch-label">{label(hz,settings.tuning)} Hz</span>
                   <input
                     type="range"
                     min="0"

@@ -1,3 +1,5 @@
+import { Tuning } from './Tuning'
+import { label } from '../tuning'
 import { Space } from './Space'
 import { useState, useMemo, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -139,11 +141,11 @@ function Modulator({
         {tones.map((n) => (
           <button
             key={n}
-            aria-label={'Modulation for ' + n + ' Hz'}
+            aria-label={'Modulation for ' + label(n,settings.tuning) + ' Hz'}
             aria-pressed={target === n}
             onClick={() => focus(n)}
           >
-            {n} Hz{overrides[n] && <i title="Custom settings" />}
+            {label(n,settings.tuning)} Hz{overrides[n] && <i title="Custom settings" />}
           </button>
         ))}
       </div>
@@ -152,7 +154,7 @@ function Modulator({
           <span>
             {custom ? 'Custom' : 'Shared'} ·{' '}
             {value.enabled
-              ? range(target - value.depth / 10) + '–' + range(target + value.depth / 10) + ' Hz'
+              ? settings.tuning ? depthLabel(value) : range(target - value.depth / 10) + '–' + range(target + value.depth / 10) + ' Hz'
               : 'fixed pitch'}
           </span>
           {custom && (
@@ -494,6 +496,10 @@ function App() {
                 </button>
               </div>
             </div>
+            <Tuning settings={settings} patch={changes => {
+              if (changes.selected) setTarget(0)
+              patch(changes)
+            }} />
             <div className="tones grid grid-cols-3">
               {frequencies.map((n, i) => (
                 <button
@@ -503,8 +509,8 @@ function App() {
                   onClick={() => choose(n)}
                 >
                   <Rosette index={i} />
-                  <span>
-                    {n} <small>Hz</small>
+                  <span className={label(n,settings.tuning).length > 5 ? 'pitch-pair' : undefined}>
+                    {label(n,settings.tuning)} <small>Hz</small>
                   </span>
                   {(solo ? hz === n : selected.includes(n)) && (
                     <i className="grid place-items-center">
@@ -528,12 +534,12 @@ function App() {
                               colors[frequencies.indexOf(n as (typeof frequencies)[number])],
                           }}
                         />
-                        {n} Hz
+                        <span className="pitch-label">{label(n,settings.tuning)} Hz</span>
                       </span>
                       <input
                         type="range"
                         value={amount}
-                        aria-label={'Volume for ' + n + ' Hz'}
+                        aria-label={'Volume for ' + label(n,settings.tuning) + ' Hz'}
                         min={0}
                         max={100}
                         aria-valuetext={amount + '%'}
@@ -543,7 +549,7 @@ function App() {
                       <b>{amount}%</b>
                       <button
                         className="mod-link"
-                        aria-label={'Edit modulation for ' + n + ' Hz'}
+                        aria-label={'Edit modulation for ' + label(n,settings.tuning) + ' Hz'}
                         title="Edit modulation"
                         data-custom={Boolean(overrides[n])}
                         onClick={() => {

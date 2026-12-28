@@ -112,6 +112,41 @@ try {
   const size = (await readFile(await long.path())).length
   assert(Math.abs(size - 12000000) < 5000)
   console.log('Five-minute MP3 after cancellation', size)
+  // Load both kinds of bank offline, then export the resulting tuned audio.
+  await page.reload()
+  await page.getByText('Ready offline · WAV and MP3').waitFor()
+  await page.getByLabel('Tuning mode').selectOption({label:'Harmonic'})
+  await page.getByText(/Neptune · major third/).waitFor()
+  await click('Play')
+  await page.waitForFunction(() => document.querySelector('time').textContent !== '00:00')
+  await click('Pause')
+  await page.getByLabel('Tuning mode').selectOption({label:'Hybrid'})
+  await page.setViewportSize({width:320,height:780})
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+  await click('Neptune 528')
+  await click('10 s')
+  await click('Presets')
+  await page.getByLabel('Preset name').fill('Neptune')
+  await click('Save')
+  await page.getByLabel('Include Neptune').check()
+  for (const [button,filename] of [['Studio bank · JSON','test.json'],['SOL-1 · .solbank','test.solbank']]) {
+    const [download] = await Promise.all([page.waitForEvent('download'),click(button)])
+    const buffer = await readFile(await download.path())
+    if (filename.endsWith('.solbank')) assert.equal(buffer.length,2700)
+    await page.getByLabel('Preset file').setInputFiles({name:filename,mimeType:'application/octet-stream',buffer})
+    await page.getByText(/Imported 1 presets/).waitFor()
+    if (filename.endsWith('.json')) {
+      await page.getByLabel('Include Neptune (2)').waitFor()
+      await page.getByLabel('Include Neptune',{exact:true}).check()
+    }
+  }
+  await click('Load U01')
+  await page.getByText('52.86 Hz',{exact:true}).first().waitFor()
+  await page.getByLabel('Format').selectOption('wav')
+  const [cosmic] = await Promise.all([page.waitForEvent('download'),page.locator('.download').click()])
+  assert(cosmic.suggestedFilename().includes('52.86-105.72-211.44-422.88-528-852Hz'))
+  assert.equal((await readFile(await cosmic.path())).length,1920044)
+  console.log('Offline tuning, duplicate-safe bank import, SOL-1 bank and Neptune WAV OK')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

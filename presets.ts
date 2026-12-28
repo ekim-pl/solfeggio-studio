@@ -1,3 +1,5 @@
+import { octaves, trims } from './tuning.js'
+import { flat } from './effects.js'
 import { effectsSchema, type Effects } from './effects.js'
 import { z } from 'zod'
 import { frequencies, durations, bitrates } from './settings.js'
@@ -15,8 +17,12 @@ export const overridesSchema = z.record(key, modulation)
 
 // Store the dial position even when a switch is off.
 const control = modulation.extend({ enabled: z.boolean(), depth: z.int().min(1).max(100) })
+export const tuningSchema = z.array(z.strictObject({
+  tone: z.int().min(0).max(22), octave: member(octaves), cents: member(trims), warm: z.boolean(),
+})).length(frequencies.length)
 const studio = z
   .strictObject({
+    tuning: tuningSchema.optional(),
     solo: z.boolean(),
     hz,
     selected: z
@@ -63,11 +69,11 @@ export const initialStudio: Studio = {
 function effective({ depth, stepMs, seed, enabled }: Control): Modulation {
   return { depth: enabled ? depth : 0, stepMs, seed }
 }
-export function audioMix({ solo, hz, levels, selected, mod, overrides, fx }: Studio): Mix {
+export function audioMix({ solo, hz, levels, selected, mod, overrides, fx, tuning }: Studio): Mix {
   const active = solo ? [hz] : selected
   return {
     ...effective(mod),
-    ...(fx ? { fx } : {}),
+    ...(tuning ? { tuning, fx: fx ?? flat() } : fx ? { fx } : {}),
     levels: frequencies.map((n) => (active.includes(n) ? (solo ? 100 : (levels[n] ?? 70)) : 0)),
     overrides: Object.fromEntries(
       active.filter((n) => overrides[n]).map((n) => [n, effective(overrides[n])]),
