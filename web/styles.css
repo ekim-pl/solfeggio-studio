@@ -1245,3 +1245,27 @@ button:disabled:not(.export fieldset:disabled button) {
 .projects label { display:grid; min-width:0; gap:4px; font-size:.8rem; }
 .projects select, .projects input { width:100%; min-width:0; padding:.4rem; border-radius:8px; }
 .projects audio { max-width:100%; }
+
+.tuning { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
+.tuning-row, .tuning-row label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tuning-row { justify-content: space-between; }
+.tuning label { font-weight: 650; }
+.tuning select, .tuning button {
+  padding: 7px 9px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 9px; font-size: 13px;
+}
+.tuning select { appearance: auto; }
+.tuning-row label { display: grid; gap: 4px; }
+.tuning-row { align-items: end; }
+.tuning-row button { min-height: 44px; }
+.tuning button { color: var(--accent-ink); background: var(--soft); font-weight: 700; }
+.tuning summary { cursor: pointer; margin-top: 10px; font-weight: 650; }
+.tuning-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.tuning-fields .fork { grid-column: 1 / -1; }
+.tuning-fields select { display: block; width: 100%; margin-top: 4px; }
+.tuning p { color: var(--accent-ink); font-weight: 650; }
+.tones button .pitch-pair { font-size: 14px; line-height: 1.35; max-width: 7ch; }
+.channel .pitch-label, .stereo .pan .pitch-label { font-size: 12px; overflow-wrap: anywhere; }
+.bank-tools { margin: 0 0 12px; padding: 12px; background: var(--bg); border-radius: 12px; }
+.bank-tools p { font-size: 13px; margin: 0 0 10px; }
+.presets .preset-row input[type='checkbox'] { flex: 0 0 16px; width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }

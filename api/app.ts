@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { execFile } from 'node:child_process'
 import { pipeline } from 'node:stream/promises'
 import { setImmediate } from 'node:timers/promises'
-import { overridesSchema } from '../presets.js'
+import { overridesSchema, tuningSchema } from '../presets.js'
 import { exportName, mixer, type Mix } from '../mix.js'
 import { promisify } from 'node:util'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -23,6 +23,9 @@ const allowed = (values: readonly number[]) =>
     .transform(Number)
 const options = z.object({
   mix: z.object({
+    tuning: z.string().max(1024).transform((raw): unknown => {
+      try { return JSON.parse(raw) } catch { return null }
+    }).pipe(tuningSchema).optional(),
     fx: z
       .string()
       .max(512)
@@ -71,7 +74,7 @@ const options = z.object({
       .string()
       .regex(/^[1-9][0-9]{0,3}$/)
       .transform(Number),
-  }),
+  }).refine(m => !m.tuning || !!m.fx),
   seconds: allowed(durations),
   format: z.enum(['mp3', 'wav']),
   kbps: allowed(bitrates),

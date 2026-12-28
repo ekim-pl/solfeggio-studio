@@ -1,4 +1,8 @@
-import { frame, queryDevice, type Pair } from './link.js'
+import { z } from 'zod'
+import { initialStudio, makePreset, presetSchema, type Preset } from './presets.js'
+import { flat, fxBytes } from './effects.js'
+
+import { readState, setFrame, frame, queryDevice, type Pair } from './link.js'
 
 const size = 2696
 const magic = [83, 76, 66, 2]
@@ -93,4 +97,87 @@ export async function transferBank(
   }
   if (bankCrc(data) !== expected) throw Error('Bank checksum failed.')
   return data
+}
+
+// A Studio bank retains names and UI preferences. A device bank holds the
+// effective scene in each slot, including inactive channels, plus 20 FX bytes.
+export const studioBank = z.strictObject({
+  type: z.literal('Solfeggio Studio bank'),
+  version: z.literal(1),
+  presets: z.array(presetSchema).min(1).max(512),
+})
+
+export function deviceBank(presets: Preset[]) {
+  if (!presets.length || presets.length > 32) throw Error('Select 1–32 presets.')
+  const b = new Uint8Array(size)
+  b.set(magic)
+  // Prefer original U01..U32 slots on re-export. Fill gaps with named presets.
+  const used = new Set<number>()
+  const slots = presets.map((p) => {
+    const n = Number(/^U(\d{2})$/.exec(p.name)?.[1]) - 1
+    if (!(n >= 0 && n < 32) || used.has(n)) return -1
+    used.add(n)
+    return n
+  })
+  presets.forEach(({ settings }, i) => {
+    let slot = slots[i]
+    if (slot < 0) {
+      slot = 0
+      while (used.has(slot)) slot++
+      used.add(slot)
+    }
+    if (!i) b[4] = slot
+    const scene = setFrame(settings, 0, 0)
+    const record = frame(3, 0, scene.slice(9, 64)).slice(1, -1)
+    b.set([...record, ...scene.slice(64, 84)], 8 + 84 * slot)
+  })
+  return bankFile(b)
+}
+
+export function devicePresets(file: Uint8Array) {
+  const b = parseBank(file)
+  const presets: Preset[] = []
+  for (let slot = 0; slot < 32; slot++) {
+    const r = b.subarray(8 + 84 * slot, 8 + 84 * (slot + 1))
+    if (!r.some(Boolean)) continue
+    const error = 'Invalid SOL-1 record in slot ' + (slot + 1)
+    if (
+      ![125, 83, 79, 76, 49, 1, 3].every((v, i) => r[i] === v) ||
+      r.subarray(0, 64).reduce((a, v) => a + v, 0) % 128
+    )
+      throw Error(error)
+    const fx = r.subarray(64)
+    const data = frame(
+      3,
+      0,
+      [...r.subarray(8, 63), ...(fx.some(Boolean) ? fx : fxBytes(flat())), 0, 0],
+      2,
+    )
+    const s = readState(Uint8Array.from(data), 0, initialStudio)
+    if (!s) throw Error(error)
+    presets.push(makePreset('U' + String(slot + 1).padStart(2, '0'), s))
+  }
+  return presets
+}
+
+export function addPresets(storage: Storage, presets: Preset[], keyOf: (name: string) => string) {
+  const added: string[] = []
+  let renamed = 0
+  try {
+    for (const p of presets) {
+      let name = p.name
+      for (let n = 2; storage.getItem(keyOf(name)) !== null; n++) {
+        const suffix = ' (' + n + ')'
+        name = p.name.slice(0, 60 - suffix.length).trimEnd() + suffix
+      }
+      if (name !== p.name) renamed++
+      const key = keyOf(name)
+      storage.setItem(key, JSON.stringify({ ...p, name }))
+      added.push(key)
+    }
+  } catch (error) {
+    for (const key of added) storage.removeItem(key)
+    throw error
+  }
+  return renamed
 }

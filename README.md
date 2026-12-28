@@ -44,6 +44,35 @@ To stop the application, run `docker compose down`. To start it again without re
 | WAV | 16-bit PCM |
 | Export sample rate | 48 kHz, mono (v1) or stereo (v2) |
 
+## Cosmic tuning and preset banks
+
+In **Frequencies → All layers**, choose Solfeggio, Cosmic, Hybrid or Harmonic.
+Changing this selector resets the pitch offsets and timbres on all nine tiles.
+In **Layer tuning**, set a source per active tile, shift up to two octaves,
+trim by ±1 or ±5 cents and choose Sine or Warm. Pan is in Stereo effects.
+Tuned mixes use the stereo renderer even with effects off.
+
+Cosmic uses 20 nominal pitches from [Hans Cousto's tables](https://planetware.de/octave/The_CoOc_Tuning.pdf).
+Hybrid pairs a Solfeggio tone with the nearest octave of a fork. Harmonic
+chooses the closest third, fourth, fifth or sixth in cents, leaving both
+frequencies intact. Each pair shares one level and pan. **Neptune 528**
+loads six fixed layers at 52.86, 105.72, 211.44, 422.88, 528 and 852 Hz.
+
+Open **Presets → Import file** to load a single JSON preset or merge a bank.
+Duplicate bank entries receive numbered names. An individual preset asks
+before replacement. Use the download icon on a row for a single preset.
+Tick rows for a subset or leave them unchecked to export the entire list.
+
+- **Studio bank · JSON** keeps names, inactive layers, dial positions and export settings for up to 512 presets.
+- **SOL-1 · .solbank** holds 32 user slots. Names U01–U32 reserve their original positions. Remaining presets fill the first free slots in list order. The first exported scene becomes the startup slot. The instrument stores effective settings. Studio reconstructs a Mix with numbered names when importing.
+
+Importing into Presets only changes this browser's library. To replace the
+device bank, first back it up via Studio Link, stop playback, choose Restore
+bank and confirm on the FM-1 with SEL followed by SAVE. This replaces all
+32 slots, including unused ones. For one preset, load it in Studio, send
+the scene into RAM and save to one user slot instead. Tuned scenes require
+updated SOL-1 firmware. Existing Solfeggio scenes keep their original format.
+
 ## Stereo and projects
 
 Enable **Stereo effects** to place each tone in the mix, move it over time and add noise, delay or reverb. The browser and server use the same bundled WebAssembly engine for stereo loops. A checkout of the private Core repository is only needed to rebuild that module.

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "name": "01 Neptune 528",
+  "settings": {
+    "tuning": [
+      {
+        "tone": 14,
+        "octave": -2,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 14,
+        "octave": -1,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 14,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 14,
+        "octave": 1,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 0,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 0,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 0,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 0,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      },
+      {
+        "tone": 0,
+        "octave": 0,
+        "cents": 0,
+        "warm": false
+      }
+    ],
+    "solo": false,
+    "hz": 528,
+    "selected": [
+      174,
+      285,
+      396,
+      417,
+      528,
+      852
+    ],
+    "levels": {
+      "174": 25,
+      "285": 40,
+      "396": 65,
+      "417": 48,
+      "528": 80,
+      "852": 30
+    },
+    "mod": {
+      "depth": 20,
+      "stepMs": 2000,
+      "seed": 1,
+      "enabled": false
+    },
+    "overrides": {},
+    "seconds": 30,
+    "format": "mp3",
+    "kbps": 192
+  }
+}

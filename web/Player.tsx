@@ -1,3 +1,4 @@
+import { pitches } from '../tuning'
 import { renderRecord } from '../record'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Pause, Play, Repeat2, Volume2, VolumeX, AudioWaveform } from 'lucide-react'
@@ -29,7 +30,7 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
   const [muted, setMuted] = useState(false)
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(false)
-  const live = frequencies.filter((_, i) => mix.levels[i] > 0)
+  const live = frequencies.flatMap((_, i) => mix.levels[i] > 0 ? pitches(i,mix.tuning?.[i]) : [])
   const hz = live.reduce<number>((sum, n) => sum + n, 0) / (live.length || 1)
 
   function pause() {
@@ -56,8 +57,13 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
       await ctx.resume()
       module.current ??= ctx.audioWorklet.addModule(previewUrl)
       await module.current
-      if (mix.fx && !wasm.current)
-        wasm.current = await WebAssembly.compileStreaming(fetch(import.meta.env.BASE_URL + 'sol.wasm'))
+      if (!wasm.current) {
+        try {
+          wasm.current = await WebAssembly.compileStreaming(fetch(import.meta.env.BASE_URL + 'sol.wasm'))
+        } catch (error) {
+          if (mix.fx) throw error
+        }
+      }
       const source = new AudioWorkletNode(ctx, 'preview', {
         numberOfInputs: 0,
         outputChannelCount: [2],
@@ -129,7 +135,7 @@ export function Player({ mix, seconds }: { mix: Mix; seconds: number }) {
     <section className="deck" aria-label="Preview">
       <Wave hz={hz} playing={playing} />
       <div className="readout">
-        <span>{live.length === 1 ? hz : live.length}</span> {live.length === 1 ? 'Hz' : 'tones'}
+        <span>{live.length === 1 ? +hz.toFixed(2) : live.length}</span> {live.length === 1 ? 'Hz' : 'tones'}
       </div>
       <div className="signal flex items-center gap-2">
         <AudioWaveform size={17} />

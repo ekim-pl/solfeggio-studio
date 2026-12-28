@@ -1,3 +1,5 @@
+import { addPresets, deviceBank, devicePresets, studioBank } from '../bank'
+import { label } from '../tuning'
 import { useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Bookmark, Download, Save, Trash2, Upload, X } from 'lucide-react'
@@ -8,9 +10,13 @@ const keyOf = (name: string) => prefix + name.trim().toLocaleLowerCase('en-US')
 
 function downloadPreset(preset: Preset) {
   const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' })
+  download(blob, preset.name.replace(/[^\p{L}\p{N} _-]/gu, '_') + '.json')
+}
+
+function download(blob: Blob, filename: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = preset.name.replace(/[^\p{L}\p{N} _-]/gu, '_') + '.json'
+  link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
@@ -31,6 +37,8 @@ export function Presets({
   const [confirm, setConfirm] = useState<Action>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [picked, pick] = useState<string[]>([])
+  const bank = picked.length ? list.filter((p) => picked.includes(p.name)) : list
   const file = useRef<HTMLInputElement>(null)
   const dirty =
     current &&
@@ -50,6 +58,7 @@ export function Presets({
           invalid = true
         }
       }
+      pick([])
       setList(items.sort((a, b) => a.name.localeCompare(b.name, 'en')))
       if (invalid) setError('Some saved presets could not be read.')
     } catch {
@@ -93,14 +102,52 @@ export function Presets({
     }
   }
 
-  async function importPreset(source: File) {
+  function exportBank(device: boolean) {
+    setError('')
     try {
-      if (source.size > 32768) throw Error()
-      const preset = presetSchema.parse(JSON.parse(await source.text()))
-      commit({ kind: 'import', preset })
+      if (device) {
+        const bytes = deviceBank(bank)
+        download(new Blob([bytes]), 'SOL-1.solbank')
+      } else {
+        const data = studioBank.parse({ type: 'Solfeggio Studio bank', version: 1, presets: bank })
+        download(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Studio.bank.json')
+      }
     } catch {
-      setNotice('')
-      setError('Invalid preset. Choose a JSON file exported from Solfeggio.')
+      setError('Choose up to 32 presets for SOL-1 or 512 for Studio.')
+    }
+  }
+
+  async function importPreset(source: File) {
+    setNotice('')
+    setError('')
+    let items: Preset[]
+    try {
+      if (source.size > 4 * 1024 * 1024) throw Error()
+      if (source.name.toLowerCase().endsWith('.solbank')) {
+        items = devicePresets(new Uint8Array(await source.arrayBuffer()))
+      } else {
+        const data = JSON.parse(await source.text())
+        const single = presetSchema.safeParse(data)
+        if (single.success) {
+          commit({ kind: 'import', preset: single.data })
+          return
+        }
+        items = studioBank.parse(data).presets
+      }
+    } catch {
+      setError('Invalid file. Choose a Studio preset, Studio bank JSON or SOL-1 .solbank file.')
+      return
+    }
+    try {
+      const renamed = addPresets(localStorage, items, keyOf)
+      refresh()
+      setNotice(
+        items.length
+          ? 'Imported ' + items.length + ' presets. Renamed ' + renamed + ' to avoid duplicates.'
+          : 'The bank is empty.',
+      )
+    } catch {
+      setError('Could not save this bank. Check browser storage and available space.')
     }
   }
   return (
@@ -134,7 +181,7 @@ export function Presets({
             <X size={20} />
           </Dialog.Close>
           <Dialog.Description>
-            Presets are saved in this browser. Export a JSON file to move them to another device.
+            Save presets here or import a preset, a Studio bank (.json) or an FM-1 bank (.solbank).
           </Dialog.Description>
           {confirm ? (
             <div className="confirm">
@@ -182,7 +229,7 @@ export function Presets({
                 <input
                   ref={file}
                   type="file"
-                  accept=".json,application/json"
+                  accept=".json,.solbank,application/json"
                   hidden
                   aria-label="Preset file"
                   onChange={(e) => {
@@ -193,20 +240,54 @@ export function Presets({
                 />
                 <button onClick={() => file.current?.click()}>
                   <Upload size={15} />
-                  Import JSON
+                  Import file
                 </button>
               </div>
+              {list.length > 0 && (
+                <div className="bank-tools">
+                  <p>
+                    Export {picked.length ? picked.length + ' selected' : 'all ' + list.length}{' '}
+                    presets. Studio keeps names. SOL-1 stores up to 32 numbered scenes. Restoring a
+                    device bank replaces every slot.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={bank.length > 512} onClick={() => exportBank(false)}>
+                      Studio bank · JSON
+                    </button>
+                    <button disabled={bank.length > 32} onClick={() => exportBank(true)}>
+                      SOL-1 · .solbank
+                    </button>
+                    {picked.length > 0 && <button onClick={() => pick([])}>Clear selection</button>}
+                  </div>
+                </div>
+              )}
               {notice && <p role="status">{notice}</p>}
               {list.length === 0 && <p>Your saved presets will appear here.</p>}
               {list.map((preset) => {
                 const { solo, hz, selected, seconds } = preset.settings
                 return (
                   <div key={preset.name} className="preset-row">
+                    <input
+                      type="checkbox"
+                      aria-label={'Include ' + preset.name}
+                      checked={picked.includes(preset.name)}
+                      onChange={(e) =>
+                        pick(
+                          e.target.checked
+                            ? [...picked, preset.name]
+                            : picked.filter((n) => n !== preset.name),
+                        )
+                      }
+                    />
                     <div>
                       <strong>{preset.name}</strong>
                       <small>
-                        {solo ? 'Solo · ' + hz + ' Hz' : 'Mix · ' + selected.join(', ') + ' Hz'} ·{' '}
-                        {seconds} s
+                        {solo
+                          ? 'Solo · ' + label(hz, preset.settings.tuning) + ' Hz'
+                          : 'Mix · ' +
+                            selected.map((n) => label(n, preset.settings.tuning)).join(', ') +
+                            ' Hz'}{' '}
+                        · {seconds} s
                       </small>
                     </div>
                     <button onClick={() => apply(preset)} aria-label={'Load ' + preset.name}>

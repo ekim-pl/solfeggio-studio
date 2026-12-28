@@ -42,8 +42,14 @@ curl -fsS 'http://localhost:8080/api/v1/loops/174/60.wav' -o tone.wav
 | `stepMs` | Yes | Target interval in milliseconds. Use 500, 1000, 2000 or 5000. |
 | `seed` | Yes | Integer from 1 to 9999. Required even when depth is zero. |
 | `overrides` | No | URL-encoded JSON object keyed by frequency. Each value contains all three numeric fields `depth`, `stepMs` and `seed`. Maximum decoded length is 1024 characters. |
+| `tuning` | No | JSON array of nine layer settings. Requires `fx` and uses stereo rendering. |
 | `fx` | No | URL-encoded complete stereo settings object, at most 512 decoded characters. |
 | `kbps` | No | MP3 bitrate for either audio endpoint. The API defaults to 128 and the UI starts at 192. Omit for WAV. |
+
+Each tuning entry has integer `tone` (0 Solfeggio, 1 Hybrid, 2 Harmonic,
+3–22 in the order of the forks array in [tuning.ts](../tuning.ts)), integer
+`octave` from −2 to 2, `cents` in −5, −1, 0, 1, 5 and a boolean `warm`.
+The original nine frequencies remain the keys for levels and overrides.
 
 The following request sets a single 528 Hz channel to 80% with its own depth. The fifth position in `levels` corresponds to 528 Hz.
 

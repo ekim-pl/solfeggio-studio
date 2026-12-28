@@ -1,3 +1,4 @@
+import { label as pitchLabel, type Voice } from './tuning.js'
 import type { Effects } from './effects.js'
 import { amplitude, frequencies, type Format } from './settings.js'
 
@@ -9,6 +10,7 @@ export type Modulation = {
 
 export type Mix = Modulation & {
   levels: number[]
+  tuning?: Voice[]
   fx?: Effects
   overrides?: Record<number, Modulation>
 }
@@ -23,7 +25,8 @@ export function hasModulation(mix: Mix) {
 }
 
 export function exportName(mix: Mix, seconds: number, format: Format, kbps: number) {
-  const tones = frequencies.filter((_, i) => mix.levels[i]).join('-')
+  const tones = frequencies.filter((_, i) => mix.levels[i])
+    .map(hz => pitchLabel(hz, mix.tuning).replace(' + ', '+')).join('-')
   const custom = Object.keys(mix.overrides ?? {}).length > 0
   const label = tones + 'Hz' + (hasModulation(mix) ? (custom ? '-mod-mix' : '-mod' + mix.seed) : '')
   return `solfeggio-${label}-${seconds}s${format === 'mp3' ? '-' + kbps + 'kbps' : ''}.${format}`
@@ -38,6 +41,7 @@ export function mixPath(mix: Mix, seconds: number, format: string, kbps: number)
   })
   if (mix.overrides && Object.keys(mix.overrides).length)
     params.set('overrides', JSON.stringify(mix.overrides))
+  if (mix.tuning) params.set('tuning', JSON.stringify(mix.tuning))
   if (mix.fx) params.set('fx', JSON.stringify(mix.fx))
   if (format === 'mp3') params.set('kbps', String(kbps))
   return '/api/v1/mix/' + seconds + '.' + format + '?' + params
