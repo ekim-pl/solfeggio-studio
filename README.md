@@ -1,4 +1,4 @@
-# Solfeggio Studio 0.5.0
+# Solfeggio Studio 0.5.3
 
 [**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
@@ -75,11 +75,13 @@ bank and confirm on the FM-1 with SEL followed by SAVE. This replaces all
 the scene into RAM and save to one user slot instead. Tuned scenes require
 updated SOL-1 firmware. Existing Solfeggio scenes keep their original format.
 
-## Composer 0.5.0
+## Composer 0.5.3
 
 Open **SOL-1 · Composer → Projects · SLP1**. Choose **Compose from mixer** to bring your selected tones, tunings and effects into a new project with a starter beat. **Open Composer demo** loads 396 and 528 Hz at 80 BPM. Choose **Play mix**, edit the drum grid and play the on-screen keys or type the letters shown on them. No MIDI connection is required.
 
-The [Composer guide](docs/sol-1.md#composer-050) covers project exchange, solo and mute, keyboard controls and WAV export.
+Program each of the nine tone tracks with its own length, division, gate and direction. **Overdub** records chords and solo lines into the selected pattern. Set the quantize grid, finish the take and use **Undo take** to retry. Arrange A–D in a chain of up to 16 parts and render the mix to WAV.
+
+The [Composer guide](docs/sol-1.md#composer-053) covers project exchange, solo and mute, keyboard controls and WAV export.
 
 ## Stereo and projects
 

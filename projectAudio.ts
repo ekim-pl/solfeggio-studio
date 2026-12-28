@@ -5,6 +5,8 @@ type Engine = {
   memory: WebAssembly.Memory
   project_input(): number
   project_start(): number
+  project_enable_score(): number
+  project_record(pattern: number, key: number, start: number, end: number): void
   project_seal(): number
   project_lock(i: number, mode: number): void
   project_render(n: number): number
@@ -32,6 +34,16 @@ export function projectEngine(module: WebAssembly.Module, data: Uint8Array, inst
     return at
   }
   return {
+    enableScore() {
+      if (!x.project_enable_score() || !x.project_seal()) throw Error('A score needs a take of at most 512 events.')
+      return record.slice()
+    },
+    overdub(key: number, start: number, end: number) {
+      if (record[16] !== 5) throw Error('No active score')
+      x.project_record(record[10864], key, start, end)
+      if (!x.project_seal()) throw Error('Invalid recording')
+      return record.slice()
+    },
     lock(i: number, mode: number) {
       x.project_lock(i, mode)
       if (!x.project_seal()) throw Error("Invalid lock")

@@ -54,3 +54,48 @@ test('Studio generator tuning, levels, seed and FX survive conversion to the FM-
   assert.equal(b[140 + 2], 50)
   assert(sounds(engine(b).render(1)))
 })
+
+import { currentPattern, score, loopAt, drumOn, toggleDrum } from '../dist/composer.js'
+
+test('Composer 0.5.3 stores independent drum gates, polyphonic overdubs and a bounded chain', () => {
+  const b = engine(demo).enableScore()
+  assert.equal(b[16], 5)
+  assert.equal(inspectProject(b).mode, 'COMPOSER')
+  const loop = loopAt(b)
+  const note = engine(b).overdub(18, 0, 40)
+  const withChord = engine(note).overdub(12, 0, 24)
+  const notes = new DataView(withChord.buffer, withChord.byteOffset)
+  assert.equal(notes.getUint32(loop,true), (1<<18)|(1<<12))
+  assert.equal(notes.getUint32(loop+4,true), 1<<18)
+  const arrangement = engine(withChord).edit((a, d) => {
+    toggleDrum(a, 0, 0)
+    assert.equal(drumOn(a,0,0), false)
+    a[score+4] = 1
+    assert.equal(drumOn(a,0,0), true)
+    a[score+4] = 0
+    d.setUint32(44, 1<<15, true)
+    d.setUint32(36, 120, true)
+    a[score+6] = 2
+    a[score+7] = 0
+  })
+  const pcm = engine(arrangement).render(6)
+  assert(Math.abs(pcm.length/2-44100*4)<256)
+  assert(sounds(pcm.slice(0,44100)))
+  assert(!sounds(pcm.slice(-44100)))
+  assert.throws(() => engine(b).edit(a=>{a[score+6]=17}))
+  assert.throws(() => engine(b).edit(a=>{a[currentPattern(a)+64]=0}))
+  assert.throws(() => engine(b).edit(a=>{a[loop+3]=255}))
+})
+
+test('Independent tone step levels, gate and bypass are audible in WAV rendering', () => {
+  const b = engine(demo).enableScore()
+  const tone = currentPattern(b) + 4*68
+  const rest = engine(b).edit((a,d) => {d.setUint32(44,16,true);a[tone+67]=75})
+  assert(!sounds(engine(rest).render(1)))
+  const pulse = engine(rest).edit(a=>{a[tone]=75})
+  const pcm = engine(pulse).render(1)
+  assert(sounds(pcm.slice(0,5000)))
+  assert(!sounds(pcm.slice(-5000)))
+  const bypass = engine(pulse).edit(a=>{a[tone+67]=0})
+  assert(sounds(engine(bypass).render(1).slice(-5000)))
+})

@@ -1316,3 +1316,20 @@ button:disabled:not(.export fieldset:disabled button) {
   .composer-keys { grid-template-columns:repeat(9,minmax(0,1fr)); }
   .composer-lane { gap:2px; grid-template-columns:42px repeat(16,minmax(0,1fr)); }
 }
+
+.score-editor { margin-block:12px; border-block:1px solid var(--line); padding-bottom:12px; }
+.score-editor details { margin-top:10px; font-size:13px; }
+.score-editor summary { color:var(--accent-ink); padding-block:6px; }
+.score-editor .project-fields { margin-top:10px; }
+.score-editor [data-playing="true"] { background:var(--soft); }
+.score-grid { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:4px; padding-block:10px; }
+.score-grid.chord { grid-template-columns:repeat(9,minmax(0,1fr)); }
+.score-grid.mutes { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.presets .score-grid button:not(.close):not(.switch) { padding:0; font-size:12px; }
+.score-grid [data-selected="true"] { outline:2px solid var(--accent); outline-offset:1px; }
+@media (max-width:670px) {
+  .score-grid { grid-template-columns:repeat(8,minmax(0,1fr)); }
+  .presets .score-editor .composer-title button:not(.close):not(.switch) { padding:0 8px; }
+  .composer-bar { gap:4px; font-size:11px; }
+  .presets .composer-bar button:not(.close):not(.switch) { padding:0 6px; font-size:12px; }
+}

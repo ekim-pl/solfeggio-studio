@@ -15,15 +15,22 @@
 | .solbank | All 32 hardware user scene slots |
 | WAV or MP3 | Rendered audio for playback or editing |
 
-## Composer 0.5.0
+## Composer 0.5.3
 
 Open **SOL-1 · Composer → Projects · SLP1**. Start from the mixer or [download the 80 BPM example](../public/composer.slp). Use **Play mix** to start all tracks. Use headphones at a low initial volume. The main loop player is independent, so pause it first.
 
 - Tap a circle to enable a tone. One tone must remain enabled. Mute it to hear drums and keyboard alone. **M** mutes a track and **S** adds it to the solo group. Mute always wins. The sliders retain their values.
 - Tap drum steps during playback. Select a lane name to change length, division, direction or swing. The four pages cover up to 64 steps per instrument. Increase length to reach disabled steps.
 - Select **Live** to set keyboard scale, timbre, octave and envelope. Level controls the instrument voice. Sine has its own level. Play on the screen or type the letters printed on the keys with focus outside text fields and selectors.
-- Use **Save locally** or **Download .slp** before changing projects or closing the dialog. **Render WAV** exports the backing mix and beat. Composer does not record live notes. Playback starts from the first step. Cabin automation and arrangement playback are inactive.
-- Switching between Composer and another mode clears mute, solo and the overlapping Live evolution state. Keep a separate copy before converting. Composer requires SOL-1 0.5.0 or newer. To send a saved file, read the FM-1 first, then open the file and send it to RAM. On the device select **HOME → COMPOSER → SEL**.
+- Use **Save locally** or **Download .slp** before changing projects or closing the dialog. **Render WAV** includes recorded keyboard loops and the arrangement. Unrecorded live playing is excluded. Playback starts from the first step. Cabin automation and arrangement playback are inactive.
+- Switching between Composer and another mode clears mute, solo and the overlapping Live evolution state. Keep a separate copy before converting. Score projects require SOL-1 0.5.3 or newer. Legacy Composer projects upgrade in memory when opened if they have at most 512 session events. Longer takes remain in mixer mode. To send a saved file, read the FM-1 first, then open the file and send it to RAM. On the device select **HOME → COMPOSER → SEL**.
+
+### Sequence tones and record chords
+
+1. Enable a tone in the mixer. Choose it under **Sequence**, then toggle steps. Gate controls the sounding portion of each step. Continuous bypasses the pattern. Set 1–64 steps, rate, direction and individual levels. The four pages cover 16 steps each.
+2. Select **Key loop** to set loop length. In manual mode use **Overdub** to start a pass. Press and release the desired notes and choose **Finish take**. Repeating the operation layers notes. Notes snap to the nearest sixteenth, eighth or quarter. Consecutive steps holding the same key are tied. A selected step also has a chord editor. **Undo take** restores the last note edit or pass.
+3. Choose A–D to edit another pattern. Live switching in manual mode waits for a bar boundary. Tone sequences, chords, track mutes and drum triggers belong to a pattern. Drum kit, step locks, lane timing, tuning and mixer levels are shared. Each drum initially follows the original beat until first edited.
+4. Stop, open **Arrangement**, set 1–16 parts and choose a pattern and 1–16 bars per part. Choose Stop or Loop at the end. Render length limits WAV output. Return to Manual for recording. Save as a new project to preserve your original copy.
 
 ## Exchange a project
 

@@ -1,5 +1,5 @@
 import { Composer } from './Composer'
-import { changeMode, composerMode, importMix, laneOffset } from '../composer'
+import { changeMode, composerMode, scoreMode, drumOn, toggleDrum, importMix, laneOffset } from '../composer'
 import type { Studio } from '../presets'
 import { names, octaves, trims, unpack, shape, type Voice } from '../tuning'
 import { useEffect, useRef, useState } from 'react'
@@ -33,7 +33,12 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
   // Reuse editor memory while dragging controls. Audio and WAV renders use separate instances.
   const instance=useRef<WebAssembly.Instance | undefined>(undefined)
   const editor=useRef<HTMLDivElement>(null)
-  const [record,setRecord]=useState<Uint8Array>()
+  const [record,updateRecord]=useState<Uint8Array>()
+  const current=useRef<Uint8Array | undefined>(undefined)
+  function setRecord(bytes:Uint8Array) {
+    current.current=bytes
+    updateRecord(bytes)
+  }
   const [module,setModule]=useState<WebAssembly.Module>()
   const [section,tab]=useState('Mix')
   const [name,rename]=useState('Session')
@@ -54,8 +59,10 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
     instance.current??=new WebAssembly.Instance(wasm)
     const engine=projectEngine(wasm,bytes,instance.current)
     if(fromMix) bytes=engine.edit((a,d)=>importMix(a,d,settings))
+    if(bytes[16]===composerMode && new DataView(bytes.buffer,bytes.byteOffset).getUint32(24,true)<=512)
+      bytes=engine.enableScore()
     newSession(n=>n+1)
-    tab(bytes[16]===composerMode?'Performance':'Mix')
+    tab(bytes[16]>=composerMode?'Performance':'Mix')
     worker.current?.terminate(); setUrl("")
     setModule(wasm);setRecord(bytes);say('Project ready')
     try { list(files()) } catch { say('Browser storage unavailable. Download .slp to keep your work.') }
@@ -74,10 +81,19 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
       say(upload?'Sent to RAM. Save on FM-1 to keep it.':'Read from FM-1')
     } finally { if(!signal.aborted)busy(false) }
   }
+  function overdub(key:number,start:number,end:number) {
+    if(module && current.current?.[16]===scoreMode) void attempt(()=>{
+      worker.current?.terminate(); setUrl('')
+      setRecord(projectEngine(module,current.current!,instance.current).overdub(key,start,end))
+      say('Recorded locally')
+    })
+  }
   function edit(fn:(b:Uint8Array,v:DataView)=>void) {
     if(record && module) void attempt(()=>{
       worker.current?.terminate(); setUrl("")
-      setRecord(projectEngine(module,record,instance.current).edit(fn))
+      const x=projectEngine(module,current.current!,instance.current)
+      const next=x.edit(fn)
+      setRecord(next[16]===composerMode && record[16]<composerMode && inspectProject(next)!.events<=512?x.enableScore():next)
       say('Edited locally')
     })
   }
@@ -112,7 +128,7 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
     return <label>{label}<select value={value} onChange={e=>update(+e.target.value)}>{options.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
   }
   const keyScale=scaleNames.find(name=>scaleIds[name]===b[48])
-  const composing=b[16]===composerMode
+  const composing=b[16]>=composerMode
   const editors=composing?['Performance','Mix','Keys','Drums','FX','Mood']:sections
   function focus(i:number) {
     if(i<9) { setChannel(i); tab('Mix') }
@@ -162,7 +178,7 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
       <div ref={editor} className="project-fields">
         {choice('Editor',editors,editors.indexOf(section),i=>tab(editors[i]))}
         {field('Tempo',36,30,240,true)}
-        {choice('Mode',modes,b[16],mode=>{
+        {choice('Mode',modes,composing?composerMode:b[16],mode=>{
           tab(mode===composerMode?'Performance':'Mix')
           edit(a=>changeMode(a,mode))
         })}
@@ -218,7 +234,7 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
           {field('Direction',laneOffset(drum)+450,0,3,false,['Forward','Reverse','Ping-pong','Random'])}
           {field('Swing',laneOffset(drum)+452,0,50)}
           {field('Kit',5740,0,2,false,kits)}{field('Intensity',5741)}
-          {choice('Drum',drums,drum,pad)}{field('On',beat,0,1)}{field('Velocity',beat+1,1)}
+          {choice('Drum',drums,drum,pad)}{choice('On',['Off','On'],+drumOn(b,drum,step-1),()=>edit(a=>toggleDrum(a,drum,step-1)))}{field('Velocity',beat+1,1)}
           {field('Chance',beat+2)}{field('Hits',beat+3,1,8)}{field('Protect',beat+6,0,1)}
         </>}
         {section==='FX' && <>
@@ -233,7 +249,7 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
           <span>{inspectProject(b)?.events} events</span>
         </>}
       </div>
-      {opened && composing && module && <Composer key={session} bytes={b} module={module} edit={edit} focus={focus}/>}
+      {opened && composing && module && <Composer key={session} bytes={b} module={module} edit={edit} focus={focus} overdub={overdub}/>}
       <div className="project-actions">
         {choice('Render length',['5 s','15 s','60 s','5 min','10 min'],[5,15,60,300,600].indexOf(seconds),i=>duration([5,15,60,300,600][i]))}
         <button onClick={()=>render()}>Render WAV</button>

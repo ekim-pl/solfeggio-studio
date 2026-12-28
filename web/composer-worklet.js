@@ -21,7 +21,7 @@ class ComposerProcessor extends AudioWorkletProcessor {
     for (let start = 0; start < left.length; start += 256) {
       const n = Math.min(256, left.length - start)
       const ptr = engine.project_render(n)
-      if (!ptr) return false
+      if (!ptr) { this.port.postMessage({ ended: true }); return false }
       this.samples ??= new Float32Array(engine.memory.buffer, ptr, 512)
       for (let i = 0; i < n; i++) {
         left[start + i] = this.samples[2 * i] * 0.6
@@ -29,9 +29,12 @@ class ComposerProcessor extends AudioWorkletProcessor {
       }
     }
     this.frames += left.length
-    if (this.frames >= 2205) {
+    if (this.frames >= 735) {
       this.frames = 0
-      this.port.postMessage({ heads: Array.from({ length: 6 }, (_, i) => engine.project_step(i)) })
+      this.port.postMessage({ heads: [
+        ...Array.from({ length: 6 }, (_, i) => engine.project_step(i)),
+        ...Array.from({ length: 12 }, (_, i) => engine.project_cursor(i)),
+      ] })
     }
     return true
   }

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { keyLabel, keyTimbres, scaleIds, scaleNames } from '../keys'
 import { drums } from '../rhythm'
 import { pitches, unpack } from '../tuning'
-import { laneOffset, levelOffset, muteOffset, soloOffset, toneOffset } from '../composer'
+import { ScoreEditor } from './ScoreEditor'
+import { currentPattern, loopAt, drumOn, toggleDrum, scoreMode, score, laneOffset, levelOffset, muteOffset, soloOffset, toneOffset } from '../composer'
 import processor from './composer-worklet.js?raw'
 import { frequencies } from '../settings'
 
@@ -12,12 +13,13 @@ type Props = {
   module: WebAssembly.Module
   edit: (fn: (b: Uint8Array, v: DataView) => void) => void
   focus: (track: number) => void
+  overdub: (key: number, start: number, end: number) => void
 }
 const shortcuts = 'zxcvbnm,./asdfghjklqwertyui'
 const fill = (level: number) => ({ '--fill': level + '%' } as CSSProperties)
 const tracks = [...frequencies.map(hz => hz + ' Hz'), ...drums, 'Live keys']
 
-function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
+function useTransport(bytes: Uint8Array, module: WebAssembly.Module, overdub: Props['overdub']) {
   const session = useRef<{ context: AudioContext; node?: AudioWorkletNode } | null>(null)
   const latest = useRef(bytes)
   const [heads, setHeads] = useState<number[]>([])
@@ -26,7 +28,21 @@ function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
   const [held, setHeld] = useState<number[]>([])
   const notes = useRef(new Map<string, number>())
 
+  const [armed, arm] = useState(false)
+  const recording = useRef(false)
+  const tick = useRef(0)
+  const starts = useRef(new Map<number, number>())
+  const capture = useRef(overdub)
+  useEffect(() => { capture.current = overdub }, [overdub])
+  const finish = useCallback(() => {
+    for (const [key, start] of starts.current) capture.current(key, start, tick.current)
+    starts.current.clear()
+    recording.current = false
+    arm(false)
+  }, [])
   const stop = useCallback(() => {
+    finish()
+    tick.current = 0
     const current = session.current
     session.current = null
     current?.node?.disconnect()
@@ -36,7 +52,7 @@ function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
     setHeld([])
     setHeads([])
     setRunning(false)
-  }, [])
+  }, [finish])
 
   useEffect(() => stop, [stop])
   useEffect(() => {
@@ -69,7 +85,11 @@ function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
       node.port.onmessage = ({ data }) => {
         if (session.current?.node !== node) return
         if (data.error) { stop(); fail(data.error) }
-        else setHeads(data.heads)
+        else if (data.ended) stop()
+        else {
+          tick.current = data.heads[17]
+          setHeads(data.heads)
+        }
       }
       node.connect(context.destination)
     } catch (e) {
@@ -86,9 +106,17 @@ function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
     if (old === key) return
     active.delete(source)
     const sounding = new Set(active.values())
-    if (old !== undefined && !sounding.has(old)) port.postMessage({ key: old, on: false })
+    if (old !== undefined && !sounding.has(old)) {
+      port.postMessage({ key: old, on: false })
+      const start = starts.current.get(old)
+      if (start !== undefined) capture.current(old, start, tick.current)
+      starts.current.delete(old)
+    }
     if (key !== undefined) {
-      if (!sounding.has(key)) port.postMessage({ key, on: true })
+      if (!sounding.has(key)) {
+        port.postMessage({ key, on: true })
+        if (recording.current) starts.current.set(key, tick.current)
+      }
       active.set(source, key)
     }
     setHeld([...new Set(active.values())])
@@ -113,11 +141,23 @@ function useTransport(bytes: Uint8Array, module: WebAssembly.Module) {
       window.removeEventListener('blur', release)
     }
   }, [running, gate])
-  return { start, stop, running, heads, error, gate, held }
+  function record() {
+    if (armed) { finish(); return }
+    recording.current = true
+    arm(true)
+    if (!running) void start()
+  }
+  return { start, stop, running, heads, error, gate, held, armed, record }
 }
 
-export function Composer({ bytes: b, module, edit, focus }: Props) {
-  const { running, start, stop, heads, error, held, gate } = useTransport(b, module)
+export function Composer({ bytes: b, module, edit, focus, overdub }: Props) {
+  const { running, start, stop, heads, error, held, gate, armed, record } = useTransport(b, module, overdub)
+  const enabledScore = b[16] === scoreMode
+  const [undo, remember] = useState<{ at:number; bytes:Uint8Array }>()
+  function snapshot() {
+    const at = loopAt(b)
+    remember({ at, bytes: b.slice(at, at + 256) })
+  }
   const [page, setPage] = useState(0)
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength)
   const scale = scaleNames.find(name => scaleIds[name] === b[48])!
@@ -129,6 +169,9 @@ export function Composer({ bytes: b, module, edit, focus }: Props) {
     <div className="composer-bar">
       <strong>COMPOSER</strong>
       <span>{view.getUint32(36, true)} BPM</span>
+      {enabledScore && <button aria-pressed={armed}
+        disabled={!!b[score+6] || (running && heads[15] !== b[score+4])}
+        onClick={() => { if (!armed) snapshot(); record() }}>{armed ? 'Finish take' : 'Overdub'}</button>}
       <button className="primary" onClick={running ? stop : start}>{running ? 'Stop mix' : 'Play mix'}</button>
     </div>
     {error && <p role="alert">{error}</p>}
@@ -149,6 +192,10 @@ export function Composer({ bytes: b, module, edit, focus }: Props) {
         onKeyUp={() => gate('button' + i)} onBlur={() => gate('button' + i)}
       >{letter.toUpperCase()}</button>)}
     </div>
+    {enabledScore ? <ScoreEditor b={b} edit={edit} heads={heads} running={running} armed={armed}
+      pitch={pitch} snapshot={snapshot}
+      undo={undo?.at === loopAt(b) ? () => { edit(a => a.set(undo.bytes, undo.at)); remember(undefined) } : undefined}/>
+      : <small>This legacy take exceeds 512 events. Open a new project to sequence tones or record keys.</small>}
     <div className="composer-title">
       <strong>Beat</strong>
       <label>Steps<select value={page} onChange={e => setPage(+e.target.value)}>
@@ -162,11 +209,11 @@ export function Composer({ bytes: b, module, edit, focus }: Props) {
       return <div key={name} className="composer-lane">
         <button onClick={() => focus(9 + i)}>{name}</button>
         {Array.from({ length: 16 }, (_, j) => {
-          const step = page * 16 + j, at = lane + step * 7
+          const step = page * 16 + j
           return <button key={j} aria-label={name + ' step ' + (step + 1)}
             aria-current={heads[i] === step ? 'step' : undefined}
-            aria-pressed={!!b[at]} disabled={step >= b[lane + 448]}
-            onClick={() => edit(a => { a[at] ^= 1 })}/>
+            aria-pressed={drumOn(b,i,step)} disabled={step >= b[lane + 448]}
+            onClick={() => edit(a => toggleDrum(a,i,step))}/>
         })}
       </div>
     })}
@@ -175,7 +222,8 @@ export function Composer({ bytes: b, module, edit, focus }: Props) {
       {tracks.map((name, i) => {
         const at = levelOffset(i), bit = 1 << i, tone = i < 9
         const enabled = !tone || !!(b[toneOffset(i)] & 1)
-        const audible = enabled && !(muted & bit) && (!soloed || !!(soloed & bit))
+        const localMute = enabledScore && (view.getUint16(currentPattern(b)+918,true) & bit)
+        const audible = enabled && !localMute && !(muted & bit) && (!soloed || !!(soloed & bit))
         const hz = tone && pitches(i, unpack(b[toneOffset(i)+3] >> 2, b[toneOffset(i)] >> 1))
         return <div className="composer-track" key={name} data-audible={audible}>
           {tone ? <button aria-pressed={enabled}
@@ -191,6 +239,6 @@ export function Composer({ bytes: b, module, edit, focus }: Props) {
         </div>
       })}
     </div>
-    <small>Save stores the mix and beat. Live notes are played in real time only. FM-1 requires firmware 0.5.0.</small>
+    <small>Save stores patterns, beat and recorded notes. FM-1 sequencer projects require firmware 0.5.3.</small>
   </section>
 }
