@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { Tuning } from './Tuning'
 import { label } from '../tuning'
 import { Space } from './Space'
@@ -577,7 +578,7 @@ function App() {
         </div>
         <footer className="flex items-center justify-center gap-2">
           <Headphones size={16} />
-          Start listening at a low volume.
+          Start listening at a low volume. <small>v{version}</small>
         </footer>
       </main>
     </div>

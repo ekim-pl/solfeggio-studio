@@ -1,4 +1,4 @@
-# Solfeggio Studio
+# Solfeggio Studio 0.4.0
 
 [**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
@@ -46,6 +46,8 @@ To stop the application, run `docker compose down`. To start it again without re
 
 ## Cosmic tuning and preset banks
 
+[Ten Studio presets](examples/Cosmic.bank.json) · [SOL-1 bank](examples/Cosmic.solbank) · [Neptune 528 preset](examples/Neptune-528.json)
+
 In **Frequencies → All layers**, choose Solfeggio, Cosmic, Hybrid or Harmonic.
 Changing this selector resets the pitch offsets and timbres on all nine tiles.
 In **Layer tuning**, set a source per active tile, shift up to two octaves,
@@ -81,7 +83,7 @@ Open **SOL-1 → Projects · SLP1 → Open example** to explore the project edit
 
 ## Monitor SOL-1 on the FM-1
 
-On firmware **0.3.4-dev**, tap **GLO** to allow Studio Link. In a Web MIDI browser choose **SOL-1 → Connect** and grant SysEx access. With Live Sync off, select **FM-1 output → Refresh status**. The snapshot reports playback, the local or Bluetooth route, connection status, auto-connect, VIEW and DASH.
+On firmware **0.4.0**, tap **GLO** to allow Studio Link. In a Web MIDI browser choose **SOL-1 → Connect** and grant SysEx access. With Live Sync off, select **FM-1 output → Refresh status**. The snapshot reports playback, the local or Bluetooth route, connection status, auto-connect, VIEW and DASH.
 
 For Bluetooth headphones or a speaker, stop playback, lower MASTER and hold **GLO** on the instrument for 0.6 seconds. Turn **K2** right to scan, turn **SELECT** to browse, then press **SEL** to pair. The FM-1 sends the audio directly to the speaker. Studio reads status over USB and leaves pairing on the panel. [Read the full connection guide](docs/sol-1.md#check-the-fm-1-audio-output).
 

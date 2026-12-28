@@ -39,5 +39,6 @@
     "typescript": "5.9.3",
     "vite": "7.3.8"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "version": "0.4.0"
 }

@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -98,7 +99,7 @@ function Landing() {
             Solfeggio <span>Studio</span>
           </h1>
           <p>
-            Layer nine tones, shape their movement in stereo and export a WAV or MP3 loop.
+            Combine Solfeggio with 20 Cosmic Octave pitches across nine layers. Export WAV, MP3 or a preset bank.
             Work offline or connect an FM-1 running SOL-1.
           </p>
           <div className="cta inline">
@@ -179,6 +180,7 @@ function Landing() {
         <Install />
       </main>
       <footer className="wrap row">
+        <span>Studio v{version}</span>
         <a href={repo + '/blob/main/LICENSE'}>MIT License</a>
         <a href={docs + 'api.md'}>API reference ↗</a>
       </footer>
