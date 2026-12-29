@@ -40,7 +40,15 @@ try {
     assert.equal(download.suggestedFilename(), name)
     assert.deepEqual(await readFile(await download.path()), await readFile('examples/' + name))
   }
-  console.log('All three preset downloads match the source files')
+  for (const name of ['Nine-Six-120.slp', 'Nine-Solo-120.slp']) {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('a[download="' + name + '"]').click(),
+    ])
+    assert.equal(download.suggestedFilename(), name)
+    assert.deepEqual(await readFile(await download.path()), await readFile('public/' + name))
+  }
+  console.log('Three presets and two Composer downloads match the source files')
   await page.setViewportSize({width: 1280, height: 800})
   await page.getByText('Launch Studio').click()
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
@@ -63,7 +71,7 @@ try {
   await page.getByText('Mixer and WAV ready offline').waitFor()
   await click('SOL-1')
   await page.getByText('Projects · SLP1').click()
-  for (const [label, tempo] of [['Open Composer demo', 80], ['Open Nine Solo', 120]]) {
+  for (const [label, tempo] of [['Open Composer demo', 80], ['Open Nine Solo', 120], ['Open Nine Six', 120]]) {
     await click(label)
     await page.locator('.composer').getByText(tempo + ' BPM', {exact:true}).first().waitFor()
     await click('Play mix')
@@ -71,7 +79,7 @@ try {
     await click('Stop mix')
   }
   await page.keyboard.press('Escape')
-  console.log('Offline Composer demo, Nine Solo, worklet and WASM playback OK')
+  console.log('Offline Composer demo, Nine Solo, Nine Six, worklet and WASM playback OK')
   await click('Play')
   await page.waitForFunction(() => document.querySelector('time').textContent !== '00:00')
   await click('Pause')

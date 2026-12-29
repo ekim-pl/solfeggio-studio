@@ -152,6 +152,7 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
       {[
         {label:'Compose from mixer',file:'composer.slp',name:'My composition',fromMix:true},
         {label:'Open Composer demo',file:'composer.slp',name:'Composer 80'},
+        {label:'Open Nine Six',file:'Nine-Six-120.slp',name:'Nine Six 120'},
         {label:'Open Nine Solo',file:'Nine-Solo-120.slp',name:'Nine Solo 120'},
       ].map(({label,file,name,fromMix})=><button key={label} className={fromMix?'primary':''} onClick={()=>attempt(async()=>{
         const response=await fetch(import.meta.env.BASE_URL+file)

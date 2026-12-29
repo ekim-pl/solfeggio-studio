@@ -239,6 +239,6 @@ export function Composer({ bytes: b, module, edit, focus, overdub }: Props) {
         </div>
       })}
     </div>
-    <small>Save stores patterns, beat and recorded notes. FM-1 sequencer projects require firmware 0.5.3.</small>
+    <small>Save stores patterns, beat and recorded notes. FM-1 sequencer projects require firmware 0.5.3 or later.</small>
   </section>
 }

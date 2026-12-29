@@ -15,11 +15,15 @@
 | .solbank | All 32 hardware user scene slots |
 | WAV or MP3 | Rendered audio for playback or editing |
 
-## Composer 0.5.3
+<a id="composer-053"></a>
+
+## Composer 0.6.0
 
 Open **SOL-1 · Composer → Projects · SLP1**. Start from the mixer or [download the 80 BPM example](../public/composer.slp). Use **Play mix** to start all tracks. Use headphones at a low initial volume. The main loop player is independent, so pause it first.
 
-Choose **Open Nine Solo** for the [120 BPM project](../public/Nine-Solo-120.slp) tested on a physical FM-1. The nine tones use the Drone profile. Kick, snare and hi-hat leave room for a live solo. Enabling all six drum tracks exceeded the render budget in the [hardware tests](https://github.com/ekim-pl/solfeggio-fm1/blob/v0.5.3/docs/validation.md).
+Choose **Open Nine Six** for the [120 BPM backing project](../public/Nine-Six-120.slp). On a physical FM-1 running SOL-1 0.6.0, nine fixed tones and six drum tracks played with four live notes for [30 minutes in Drone without effects](https://github.com/ekim-pl/solfeggio-fm1/blob/v0.6.0/docs/validation.md#full-load-on-the-physical-fm-1). The keyboard track is free for your solo.
+
+Choose **Open Nine Solo** for the [three-drum version](../public/Nine-Solo-120.slp) with kick, snare and hi-hat. Both projects and the 80 BPM Composer demo work offline in the PWA.
 
 - Tap a circle to enable a tone. One tone must remain enabled. Mute it to hear drums and keyboard alone. **M** mutes a track and **S** adds it to the solo group. Mute always wins. The sliders retain their values.
 - Tap drum steps during playback. Select a lane name to change length, division, direction or swing. The four pages cover up to 64 steps per instrument. Increase length to reach disabled steps.
