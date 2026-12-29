@@ -1,4 +1,4 @@
-# Solfeggio Studio 0.5.3
+# Solfeggio Studio 0.6.0
 
 [**Launch Studio**](https://ekim-pl.github.io/solfeggio-studio/app/) · [Project overview](https://ekim-pl.github.io/solfeggio-studio/)
 
