@@ -19,10 +19,12 @@
 
 Open **SOL-1 · Composer → Projects · SLP1**. Start from the mixer or [download the 80 BPM example](../public/composer.slp). Use **Play mix** to start all tracks. Use headphones at a low initial volume. The main loop player is independent, so pause it first.
 
+Choose **Open Nine Solo** for the [120 BPM project](../public/Nine-Solo-120.slp) tested on a physical FM-1. The nine tones use the Drone profile. Kick, snare and hi-hat leave room for a live solo. Enabling all six drum tracks exceeded the render budget in the [hardware tests](https://github.com/ekim-pl/solfeggio-fm1/blob/v0.5.3/docs/validation.md).
+
 - Tap a circle to enable a tone. One tone must remain enabled. Mute it to hear drums and keyboard alone. **M** mutes a track and **S** adds it to the solo group. Mute always wins. The sliders retain their values.
 - Tap drum steps during playback. Select a lane name to change length, division, direction or swing. The four pages cover up to 64 steps per instrument. Increase length to reach disabled steps.
 - Select **Live** to set keyboard scale, timbre, octave and envelope. Level controls the instrument voice. Sine has its own level. Play on the screen or type the letters printed on the keys with focus outside text fields and selectors.
-- Use **Save locally** or **Download .slp** before changing projects or closing the dialog. **Render WAV** includes recorded keyboard loops and the arrangement. Unrecorded live playing is excluded. Playback starts from the first step. Cabin automation and arrangement playback are inactive.
+- Use **Save locally** or **Download .slp** before changing projects or closing the dialog. **Render WAV** includes recorded keyboard loops and the arrangement. Unrecorded live playing is excluded. Playback starts from the first step. Cabin and Live automation are inactive in Composer.
 - Switching between Composer and another mode clears mute, solo and the overlapping Live evolution state. Keep a separate copy before converting. Score projects require SOL-1 0.5.3 or newer. Legacy Composer projects upgrade in memory when opened if they have at most 512 session events. Longer takes remain in mixer mode. To send a saved file, read the FM-1 first, then open the file and send it to RAM. On the device select **HOME → COMPOSER → SEL**.
 
 ### Sequence tones and record chords

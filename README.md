@@ -81,6 +81,8 @@ Open **SOL-1 · Composer → Projects · SLP1**. Choose **Compose from mixer** t
 
 Program each of the nine tone tracks with its own length, division, gate and direction. **Overdub** records chords and solo lines into the selected pattern. Set the quantize grid, finish the take and use **Undo take** to retry. Arrange A–D in a chain of up to 16 parts and render the mix to WAV.
 
+Choose **Open Nine Solo** for the [120 BPM project](public/Nine-Solo-120.slp) tested with nine tones, three drums and a live keyboard part on the FM-1. Both Composer examples are available offline in the PWA.
+
 The [Composer guide](docs/sol-1.md#composer-053) covers project exchange, solo and mute, keyboard controls and WAV export.
 
 ## Stereo and projects
@@ -95,7 +97,7 @@ For a hardware session, see the [connection and backup guide](docs/sol-1.md).
 
 ## Monitor SOL-1 on the FM-1
 
-On firmware **0.4.0**, tap **GLO** to allow Studio Link. In a Web MIDI browser choose **SOL-1 → Connect** and grant SysEx access. With Live Sync off, select **FM-1 output → Refresh status**. The snapshot reports playback, the local or Bluetooth route, connection status, auto-connect, VIEW and DASH.
+On firmware **0.5.3**, tap **GLO** to allow Studio Link. In a Web MIDI browser choose **SOL-1 → Connect** and grant SysEx access. With Live Sync off, select **FM-1 output → Refresh status**. The snapshot reports playback, the local or Bluetooth route, connection status, auto-connect, VIEW and DASH.
 
 For Bluetooth headphones or a speaker, stop playback, lower MASTER and hold **GLO** on the instrument for 0.6 seconds. Turn **K2** right to scan, turn **SELECT** to browse, then press **SEL** to pair. The FM-1 sends the audio directly to the speaker. Studio reads status over USB and leaves pairing on the panel. [Read the full connection guide](docs/sol-1.md#check-the-fm-1-audio-output).
 

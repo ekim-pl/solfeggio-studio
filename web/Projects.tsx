@@ -149,11 +149,16 @@ export function Projects({settings,pair,signal,disabled,busy}:Props) {
   return <details className="projects" onToggle={e=>expand(e.currentTarget.open)}>
     <summary><span>Projects · SLP1</span> <strong>Composer</strong></summary>
     <div className="project-actions">
-      {[true,false].map(fromMix=><button key={String(fromMix)} className={fromMix?'primary':''} onClick={()=>attempt(async()=>{
-        const response=await fetch(import.meta.env.BASE_URL+'composer.slp')
+      {[
+        {label:'Compose from mixer',file:'composer.slp',name:'My composition',fromMix:true},
+        {label:'Open Composer demo',file:'composer.slp',name:'Composer 80'},
+        {label:'Open Nine Solo',file:'Nine-Solo-120.slp',name:'Nine Solo 120'},
+      ].map(({label,file,name,fromMix})=><button key={label} className={fromMix?'primary':''} onClick={()=>attempt(async()=>{
+        const response=await fetch(import.meta.env.BASE_URL+file)
+        if(!response.ok) throw Error('Could not load '+file)
         await load(new Uint8Array(await response.arrayBuffer()),fromMix)
-        rename(fromMix?'My composition':'Composer 80')
-      })}>{fromMix?'Compose from mixer':'Open Composer demo'}</button>)}
+        rename(name)
+      })}>{label}</button>)}
     </div>
     <div className="project-actions">
       <button onClick={()=>attempt(async()=>load(new Uint8Array(await (await fetch(import.meta.env.BASE_URL + 'example.slp')).arrayBuffer())))}>Open example</button>

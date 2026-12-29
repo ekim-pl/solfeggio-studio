@@ -104,8 +104,7 @@ function Landing() {
             Solfeggio <span>Studio</span>
           </h1>
           <p>
-            Combine Solfeggio with 20 Cosmic Octave pitches across nine layers. Export WAV, MP3 or a preset bank.
-            Work offline or connect an FM-1 running SOL-1.
+            Mix nine Solfeggio tones with Cosmic Octave tunings. Sequence beats, record keyboard loops and arrange songs in Composer. Work offline or connect an FM-1 running SOL-1.
           </p>
           <div className="cta inline">
             <a className="primary-link inline" href={import.meta.env.BASE_URL + 'app/'}>
@@ -137,7 +136,7 @@ function Landing() {
               Explore ten scenes, from Neptune 528 to Eclipse 963. In Studio, choose{' '}
               <strong>Presets → Import file</strong> to add the bank or try a single preset.
             </p>
-            <p>On SOL-1 0.4.0, back up your bank first. Restoring replaces all 32 user slots.</p>
+            <p>On SOL-1, back up your bank first. Restoring replaces all 32 user slots.</p>
           </div>
           <div className="bank-files">
             {[
@@ -150,6 +149,22 @@ function Landing() {
                 <Download size={20} aria-hidden="true" />
               </a>
             ))}
+          </div>
+        </section>
+        <section className="banks" aria-labelledby="composer-title">
+          <div>
+            <h2 id="composer-title">Composer {version}</h2>
+            <p>Play a solo over nine tones, kick, snare and hi-hat at 120 BPM. In Studio, choose{' '}
+              <strong>SOL-1 → Projects · SLP1 → Open Nine Solo</strong>. The project also works offline.</p>
+            <a className="text-link" href={docs + 'sol-1.md#composer-053'}>Composer guide <ArrowUpRight size={16} /></a>
+          </div>
+          <div className="bank-files">
+            <a href={import.meta.env.BASE_URL + 'app/Nine-Solo-120.slp'} download="Nine-Solo-120.slp">
+              <span>Nine Solo<small>120 BPM · SLP1</small></span><Download size={20} aria-hidden="true" />
+            </a>
+            <a href="https://github.com/ekim-pl/solfeggio-fm1/blob/v0.5.3/docs/validation.md">
+              <span>FM-1 test report<small>Playback and DSP limits</small></span><ArrowUpRight size={20} aria-hidden="true" />
+            </a>
           </div>
         </section>
         <section className="features">
